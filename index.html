@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ChatGPT Local</title>
+<title>AI Local — ChatGPT</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root {
@@ -23,27 +23,27 @@
     color: var(--text);
   }
 
-  /* ===== Sidebar (desktop + mobile overlay) ===== */
+  /* ===== Sidebar ===== */
   #sidebar {
-    position: fixed;
-    top: 0; left: 0; bottom: 0;
-    width: 260px;
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: 270px;
     background: var(--sidebar);
     border-right: 1px solid var(--border);
     z-index: 100;
     padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    display: flex; flex-direction: column; gap: 10px;
     transition: transform 0.25s ease;
+    overflow-y: auto;
   }
   #overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.6);
-    z-index: 90;
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6); z-index: 90;
   }
+  .sidebar-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 4px 8px;
+  }
+  .sidebar-header span { font-size: 13px; color: var(--muted); font-weight: 600; }
   .sidebar-item {
     background: transparent;
     border: 1px solid var(--border);
@@ -53,9 +53,7 @@
     font-size: 14px;
     text-align: left;
     cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    display: flex; align-items: center; gap: 8px;
   }
   .sidebar-item:hover { background: var(--panel); }
   select {
@@ -69,71 +67,69 @@
   }
   #load-btn {
     background: var(--accent);
-    border: none;
-    color: white;
-    padding: 12px;
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 14px;
-    cursor: pointer;
+    border: none; color: white;
+    padding: 12px; border-radius: 8px;
+    font-weight: 600; font-size: 14px; cursor: pointer;
   }
   #load-btn:disabled { opacity: 0.4; }
   #status {
-    font-size: 12px;
-    color: var(--muted);
-    padding: 4px 8px;
-    line-height: 1.4;
-    word-break: break-word;
+    font-size: 12px; color: var(--muted);
+    padding: 4px 8px; line-height: 1.4; word-break: break-word;
+  }
+  .history-title {
+    font-size: 12px; color: var(--muted);
+    padding: 8px 8px 4px; font-weight: 600;
+  }
+  .history-item {
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #c8c8c8;
+    border: none;
+    background: transparent;
+    text-align: left;
+    width: 100%;
+  }
+  .history-item:hover { background: var(--panel); }
+  .history-item.active { background: var(--panel); color: white; }
+  .history-item .del {
+    float: right; color: var(--muted); font-size: 12px; margin-left: 6px;
   }
 
   /* ===== Main ===== */
   #main {
-    display: flex;
-    flex-direction: column;
+    display: flex; flex-direction: column;
     height: 100%;
     padding-top: env(safe-area-inset-top);
   }
   header {
     height: 52px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    display: flex; align-items: center; justify-content: space-between;
     padding: 0 12px;
     border-bottom: 1px solid var(--border);
     background: var(--bg);
     flex-shrink: 0;
   }
   .menu-btn {
-    background: transparent;
-    border: none;
-    color: var(--text);
-    font-size: 22px;
-    padding: 8px;
-    cursor: pointer;
+    background: transparent; border: none;
+    color: var(--text); font-size: 22px; padding: 8px; cursor: pointer;
   }
-  header h1 {
-    font-size: 16px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
+  header h1 { font-size: 16px; font-weight: 600; }
   .spacer { width: 36px; }
 
   #chat {
-    flex: 1;
-    overflow-y: auto;
+    flex: 1; overflow-y: auto;
     padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+    display: flex; flex-direction: column; gap: 20px;
     scroll-behavior: smooth;
   }
   .row {
-    display: flex;
-    gap: 10px;
-    max-width: 820px;
-    width: 100%;
+    display: flex; gap: 10px;
+    max-width: 820px; width: 100%;
     margin: 0 auto;
   }
   .row.user { flex-direction: row-reverse; }
@@ -142,8 +138,7 @@
     border-radius: 50%;
     flex-shrink: 0;
     display: flex; align-items: center; justify-content: center;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 12px; font-weight: 600;
   }
   .row.user .avatar { background: #5436da; }
   .row.assistant .avatar { background: var(--accent); }
@@ -162,25 +157,132 @@
   }
   .row.assistant .bubble {
     background: transparent;
-    padding-left: 0;
-    padding-right: 0;
+    padding-left: 0; padding-right: 0;
+    width: 100%;
   }
-  .bubble pre {
-    background: #0d0d0d;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 12px;
-    overflow-x: auto;
-    margin: 10px 0;
-    font-size: 12.5px;
+  .bubble p { margin: 8px 0; }
+  .bubble p:first-child { margin-top: 0; }
+  .bubble p:last-child { margin-bottom: 0; }
+  .bubble code.inline {
+    background: #2f2f2f;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 13px;
   }
-  .bubble code { font-family: "SF Mono", Consolas, monospace; }
   .typing::after {
     content: "▋";
     animation: blink 1s infinite;
     color: var(--accent);
   }
   @keyframes blink { 50% { opacity: 0; } }
+
+  /* ===== Code block kiểu ChatGPT ===== */
+  .code-block {
+    margin: 12px 0;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #0d0d0d;
+  }
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #2a2a2a;
+    padding: 6px 10px;
+    font-size: 12px;
+    color: #c8c8c8;
+  }
+  .code-tabs { display: flex; gap: 4px; }
+  .code-tab {
+    background: transparent;
+    border: none;
+    color: #9b9b9b;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .code-tab.active {
+    background: #3a3a3a;
+    color: white;
+    font-weight: 600;
+  }
+  .code-actions { display: flex; gap: 6px; align-items: center; }
+  .icon-btn {
+    background: transparent;
+    border: none;
+    color: #9b9b9b;
+    padding: 4px 6px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .icon-btn:hover { background: #3a3a3a; color: white; }
+  .code-content {
+    padding: 12px;
+    overflow-x: auto;
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #e6e6e6;
+    white-space: pre;
+  }
+  .code-preview {
+    background: white;
+    width: 100%;
+    height: 400px;
+    border: none;
+    display: none;
+  }
+  .code-block.previewing .code-content { display: none; }
+  .code-block.previewing .code-preview { display: block; }
+
+  /* Modal xem code toàn màn hình */
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal.show { display: flex; }
+  .modal-content {
+    background: #171717;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 900px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .modal-body {
+    padding: 16px;
+    overflow: auto;
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre;
+    color: #e6e6e6;
+    background: #0d0d0d;
+    flex: 1;
+  }
 
   /* ===== Input ===== */
   #input-area {
@@ -195,9 +297,7 @@
     border: 1px solid var(--border);
     border-radius: 26px;
     padding: 6px 8px 6px 16px;
-    display: flex;
-    align-items: flex-end;
-    gap: 8px;
+    display: flex; align-items: flex-end; gap: 8px;
   }
   textarea {
     flex: 1;
@@ -205,7 +305,7 @@
     border: none;
     color: var(--text);
     font-family: inherit;
-    font-size: 16px; /* tránh iOS zoom */
+    font-size: 16px;
     resize: none;
     max-height: 120px;
     outline: none;
@@ -214,27 +314,23 @@
   }
   #send-btn {
     background: var(--accent);
-    border: none;
-    color: white;
+    border: none; color: white;
     width: 36px; height: 36px;
     border-radius: 50%;
     cursor: pointer;
-    font-size: 18px;
-    font-weight: bold;
+    font-size: 18px; font-weight: bold;
     flex-shrink: 0;
     display: flex; align-items: center; justify-content: center;
   }
   #send-btn:disabled { opacity: 0.3; }
 
-  /* Desktop: sidebar luôn mở */
   @media (min-width: 769px) {
     #sidebar { transform: translateX(0); }
-    #main { margin-left: 260px; }
+    #main { margin-left: 270px; }
     #overlay { display: none !important; }
     .menu-btn { display: none; }
     .spacer { display: none; }
   }
-  /* Mobile: sidebar trượt */
   @media (max-width: 768px) {
     #sidebar { transform: translateX(-100%); }
     #sidebar.open { transform: translateX(0); }
@@ -247,22 +343,25 @@
 <div id="overlay"></div>
 
 <aside id="sidebar">
-  <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;">
-    <span style="font-size:13px;color:var(--muted);font-weight:600;">AI LOCAL</span>
-    <button class="menu-btn" id="close-sidebar">✕</button>
+  <div class="sidebar-header">
+    <span>AI LOCAL</span>
+    <button class="menu-btn" id="close-sidebar" style="font-size:18px;">✕</button>
   </div>
 
   <button class="sidebar-item" id="new-chat">✏️ Cuộc trò chuyện mới</button>
 
   <select id="model-select">
-    <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 1B (khuyên dùng cho điện thoại)</option>
+    <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 1B (khuyên dùng mobile)</option>
     <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5 1.5B</option>
-    <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen2.5 3B (máy tính)</option>
-    <option value="Llama-3.2-3B-Instruct-q4f16_1-MLC">Llama 3.2 3B (máy tính)</option>
+    <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen2.5 3B (PC)</option>
+    <option value="Llama-3.2-3B-Instruct-q4f16_1-MLC">Llama 3.2 3B (PC)</option>
   </select>
 
   <button id="load-btn">Tải model</button>
   <div id="status">Chưa tải model</div>
+
+  <div class="history-title">LỊCH SỬ CHAT</div>
+  <div id="history-list"></div>
 </aside>
 
 <div id="main">
@@ -272,12 +371,7 @@
     <div class="spacer"></div>
   </header>
 
-  <div id="chat">
-    <div class="row assistant">
-      <div class="avatar">AI</div>
-      <div class="bubble">Xin chào! Nhấn nút ☰ góc trái để chọn model và bắt đầu trò chuyện.</div>
-    </div>
-  </div>
+  <div id="chat"></div>
 
   <div id="input-area">
     <div class="input-wrap">
@@ -287,9 +381,71 @@
   </div>
 </div>
 
+<!-- Modal xem code toàn màn hình -->
+<div class="modal" id="code-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <span id="modal-title">Code</span>
+      <button class="icon-btn" id="modal-close" style="font-size:16px;">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
 <script type="module">
 import * as webllm from "https://esm.run/@mlc-ai/web-llm";
 
+/* ============================================================
+   LƯU TRỮ LOCAL (localStorage)
+   ============================================================ */
+const STORAGE_KEY = 'ai_local_chats_v2';
+const SYSTEM_PROMPT = `Bạn là trợ lý AI hữu ích. Trả lời bằng tiếng Việt, rõ ràng, đầy đủ. Khi viết code, hãy đặt trong markdown code block với tên ngôn ngữ (ví dụ \`\`\`html ... \`\`\`).`;
+
+let store = loadStore();
+let currentChatId = localStorage.getItem('ai_local_current_chat') || null;
+
+function loadStore() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return { chats: [] };
+}
+
+function saveStore() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    if (currentChatId) localStorage.setItem('ai_local_current_chat', currentChatId);
+  } catch(e) {
+    console.warn('Không thể lưu localStorage:', e);
+  }
+}
+
+function createChat(firstMsg) {
+  const id = 'chat_' + Date.now();
+  const chat = {
+    id,
+    title: (firstMsg || 'Cuộc trò chuyện mới').slice(0, 40),
+    messages: [{ role: "system", content: SYSTEM_PROMPT }],
+    updatedAt: Date.now()
+  };
+  store.chats.unshift(chat);
+  currentChatId = id;
+  saveStore();
+  return chat;
+}
+
+function getCurrentChat() {
+  let chat = store.chats.find(c => c.id === currentChatId);
+  if (!chat) {
+    chat = createChat();
+  }
+  return chat;
+}
+
+/* ============================================================
+   DOM
+   ============================================================ */
 const chatBox = document.getElementById('chat');
 const input = document.getElementById('input');
 const sendBtn = document.getElementById('send-btn');
@@ -301,52 +457,244 @@ const sidebar = document.getElementById('sidebar');
 const overlay = document.getElementById('overlay');
 const menuBtn = document.getElementById('menu-btn');
 const closeBtn = document.getElementById('close-sidebar');
+const historyList = document.getElementById('history-list');
+const codeModal = document.getElementById('code-modal');
+const modalBody = document.getElementById('modal-body');
+const modalTitle = document.getElementById('modal-title');
+const modalClose = document.getElementById('modal-close');
 
 let engine = null;
 let busy = false;
 
-const SYSTEM_PROMPT = `Bạn là trợ lý AI hữu ích. Trả lời bằng tiếng Việt, rõ ràng, đầy đủ. Nếu viết code, dùng markdown code block.`;
-let history = [{ role: "system", content: SYSTEM_PROMPT }];
+/* ============================================================
+   SIDEBAR MOBILE
+   ============================================================ */
+function openSidebar() { sidebar.classList.add('open'); overlay.classList.add('show'); }
+function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('show'); }
+menuBtn.onclick = openSidebar;
+overlay.onclick = closeSidebar;
+closeBtn.onclick = closeSidebar;
 
-// Mobile menu
-menuBtn.onclick = () => { sidebar.classList.add('open'); overlay.classList.add('show'); };
-overlay.onclick = () => { sidebar.classList.remove('open'); overlay.classList.remove('show'); };
-closeBtn.onclick = () => { sidebar.classList.remove('open'); overlay.classList.remove('show'); };
-
-function setStatus(t) { statusEl.textContent = t; }
-function scrollBottom() { chatBox.scrollTop = chatBox.scrollHeight; }
-
-function addRow(role, text) {
-  const row = document.createElement('div');
-  row.className = 'row ' + role;
-  row.innerHTML = `<div class="avatar">${role === 'user' ? 'Bạn' : 'AI'}</div><div class="bubble"></div>`;
-  const bubble = row.querySelector('.bubble');
-  bubble.textContent = text;
-  chatBox.appendChild(row);
-  scrollBottom();
-  return bubble;
+/* ============================================================
+   RENDER MARKDOWN + CODE BLOCKS
+   ============================================================ */
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-// Tải model
+function renderMarkdown(text) {
+  // Tách code block
+  const parts = [];
+  let lastIndex = 0;
+  const codeRegex = /```(\w+)?\n?([\s\S]*?)```/g;
+  let match;
+
+  while ((match = codeRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ type: 'text', content: text.slice(lastIndex, match.index) });
+    }
+    parts.push({
+      type: 'code',
+      lang: (match[1] || 'text').toLowerCase(),
+      code: match[2].replace(/\n$/, '')
+    });
+    lastIndex = codeRegex.lastIndex;
+  }
+  if (lastIndex < text.length) {
+    parts.push({ type: 'text', content: text.slice(lastIndex) });
+  }
+
+  let html = '';
+  for (const part of parts) {
+    if (part.type === 'text') {
+      let t = escapeHtml(part.content);
+      // inline code
+      t = t.replace(/`([^`]+)`/g, '<code class="inline">$1</code>');
+      // bold
+      t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      // xuống dòng
+      t = t.replace(/\n/g, '<br>');
+      html += `<p>${t}</p>`;
+    } else {
+      html += renderCodeBlock(part.lang, part.code);
+    }
+  }
+  return html;
+}
+
+function renderCodeBlock(lang, code) {
+  const isHTML = ['html', 'htm'].includes(lang);
+  const escaped = escapeHtml(code);
+  const id = 'code_' + Math.random().toString(36).slice(2, 9);
+
+  return `
+    <div class="code-block" id="${id}" data-lang="${lang}" data-code="${encodeURIComponent(code)}">
+      <div class="code-header">
+        <div class="code-tabs">
+          <button class="code-tab active" data-tab="code">${escapeHtml(lang.toUpperCase())}</button>
+          ${isHTML ? '<button class="code-tab" data-tab="preview">Xem trước</button>' : ''}
+        </div>
+        <div class="code-actions">
+          <button class="icon-btn copy-code" title="Sao chép">📋 Sao chép</button>
+          <button class="icon-btn view-code" title="Xem code toàn màn hình">⛶ Xem code</button>
+        </div>
+      </div>
+      <pre class="code-content">${escaped}</pre>
+      ${isHTML ? `<iframe class="code-preview" sandbox="allow-scripts allow-same-origin"></iframe>` : ''}
+    </div>
+  `;
+}
+
+function attachCodeHandlers(container) {
+  container.querySelectorAll('.code-block').forEach(block => {
+    const code = decodeURIComponent(block.dataset.code || '');
+    const lang = block.dataset.lang || 'text';
+    const copyBtn = block.querySelector('.copy-code');
+    const viewBtn = block.querySelector('.view-code');
+    const tabs = block.querySelectorAll('.code-tab');
+    const iframe = block.querySelector('.code-preview');
+
+    // Copy
+    copyBtn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(code);
+      } catch(e) {
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      copyBtn.textContent = '✅ Đã chép';
+      setTimeout(() => copyBtn.textContent = '📋 Sao chép', 1500);
+    };
+
+    // Xem code toàn màn hình
+    viewBtn.onclick = () => {
+      modalTitle.textContent = `Code (${lang.toUpperCase()})`;
+      modalBody.textContent = code;
+      codeModal.classList.add('show');
+    };
+
+    // Tabs Mã / Xem trước
+    tabs.forEach(tab => {
+      tab.onclick = () => {
+        const target = tab.dataset.tab;
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+
+        if (target === 'preview' && iframe) {
+          block.classList.add('previewing');
+          iframe.srcdoc = code;
+        } else {
+          block.classList.remove('previewing');
+        }
+      };
+    });
+  });
+}
+
+modalClose.onclick = () => codeModal.classList.remove('show');
+codeModal.onclick = (e) => { if (e.target === codeModal) codeModal.classList.remove('show'); };
+
+/* ============================================================
+   RENDER MESSAGES
+   ============================================================ */
+function addMessageRow(role, content, save = true) {
+  const row = document.createElement('div');
+  row.className = 'row ' + role;
+  const avatarText = role === 'user' ? 'Bạn' : 'AI';
+  row.innerHTML = `
+    <div class="avatar">${avatarText}</div>
+    <div class="bubble"></div>
+  `;
+  const bubble = row.querySelector('.bubble');
+
+  if (role === 'assistant') {
+    bubble.innerHTML = renderMarkdown(content);
+    attachCodeHandlers(bubble);
+  } else {
+    bubble.textContent = content;
+  }
+
+  chatBox.appendChild(row);
+  chatBox.scrollTop = chatBox.scrollHeight;
+
+  return { row, bubble };
+}
+
+function renderCurrentChat() {
+  chatBox.innerHTML = '';
+  const chat = getCurrentChat();
+
+  const msgs = chat.messages.filter(m => m.role !== 'system');
+  if (msgs.length === 0) {
+    chatBox.innerHTML = `<div class="row assistant">
+      <div class="avatar">AI</div>
+      <div class="bubble"><p>Xin chào! Nhấn nút ☰ góc trái để chọn model và bắt đầu trò chuyện. Hội thoại sẽ tự động lưu lại.</p></div>
+    </div>`;
+  } else {
+    for (const m of msgs) {
+      addMessageRow(m.role, m.content, false);
+    }
+  }
+  renderHistoryList();
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function renderHistoryList() {
+  historyList.innerHTML = '';
+  store.chats.forEach(chat => {
+    const btn = document.createElement('button');
+    btn.className = 'history-item' + (chat.id === currentChatId ? ' active' : '');
+    btn.innerHTML = `<span class="del" data-del="${chat.id}">🗑</span>${escapeHtml(chat.title)}`;
+    btn.onclick = (e) => {
+      if (e.target.dataset.del) {
+        deleteChat(e.target.dataset.del);
+        return;
+      }
+      currentChatId = chat.id;
+      localStorage.setItem('ai_local_current_chat', currentChatId);
+      renderCurrentChat();
+      closeSidebar();
+    };
+    historyList.appendChild(btn);
+  });
+}
+
+function deleteChat(id) {
+  store.chats = store.chats.filter(c => c.id !== id);
+  if (currentChatId === id) {
+    currentChatId = store.chats[0]?.id || null;
+  }
+  saveStore();
+  renderCurrentChat();
+}
+
+/* ============================================================
+   LOAD MODEL
+   ============================================================ */
 loadBtn.onclick = async () => {
   if (busy || engine) return;
   busy = true;
   loadBtn.disabled = true;
   modelSelect.disabled = true;
   const modelId = modelSelect.value;
-  setStatus(`Đang tải ${modelId}...`);
+  statusEl.textContent = `Đang tải ${modelId}...`;
 
   try {
     engine = await webllm.CreateMLCEngine(modelId, {
-      initProgressCallback: (p) => setStatus(`Tải ${Math.round(p.progress * 100)}%`)
+      initProgressCallback: (p) => {
+        statusEl.textContent = `Tải ${Math.round(p.progress * 100)}%`;
+      }
     });
-    setStatus('Sẵn sàng');
+    statusEl.textContent = 'Sẵn sàng';
     input.disabled = false;
     sendBtn.disabled = false;
-    sidebar.classList.remove('open');
-    overlay.classList.remove('show');
+    closeSidebar();
   } catch (err) {
-    setStatus('Lỗi: ' + err.message);
+    statusEl.textContent = 'Lỗi: ' + err.message;
     loadBtn.disabled = false;
     modelSelect.disabled = false;
   } finally {
@@ -354,27 +702,40 @@ loadBtn.onclick = async () => {
   }
 };
 
-// Gửi tin nhắn
+/* ============================================================
+   GỬI TIN NHẮN
+   ============================================================ */
 async function send() {
   const text = input.value.trim();
   if (!text || !engine || busy) return;
 
-  addRow('user', text);
-  history.push({ role: "user", content: text });
+  const chat = getCurrentChat();
+
+  // Nếu là tin nhắn đầu tiên, đặt tiêu đề
+  const userMsgs = chat.messages.filter(m => m.role === 'user');
+  if (userMsgs.length === 0) {
+    chat.title = text.slice(0, 40);
+  }
+
+  chat.messages.push({ role: "user", content: text });
+  chat.updatedAt = Date.now();
+  saveStore();
+
+  addMessageRow('user', text);
   input.value = '';
   input.style.height = 'auto';
 
   busy = true;
   sendBtn.disabled = true;
-  setStatus('Đang trả lời...');
+  statusEl.textContent = 'Đang trả lời...';
 
-  const bubble = addRow('assistant', '');
+  const bubble = addMessageRow('assistant', '', false);
   bubble.classList.add('typing');
   let full = '';
 
   try {
     const stream = await engine.chat.completions.create({
-      messages: history,
+      messages: chat.messages,
       temperature: 0.7,
       max_tokens: 1024,
       stream: true
@@ -384,16 +745,22 @@ async function send() {
       const delta = chunk.choices[0]?.delta?.content || '';
       full += delta;
       bubble.textContent = full;
-      scrollBottom();
+      chatBox.scrollTop = chatBox.scrollHeight;
     }
 
     bubble.classList.remove('typing');
-    history.push({ role: "assistant", content: full });
-    setStatus('Sẵn sàng');
+    bubble.innerHTML = renderMarkdown(full);
+    attachCodeHandlers(bubble);
+
+    chat.messages.push({ role: "assistant", content: full });
+    chat.updatedAt = Date.now();
+    saveStore();
+    renderHistoryList();
+    statusEl.textContent = 'Sẵn sàng';
   } catch (err) {
     bubble.classList.remove('typing');
     bubble.textContent = 'Lỗi: ' + err.message;
-    setStatus('Có lỗi');
+    statusEl.textContent = 'Có lỗi';
   } finally {
     busy = false;
     sendBtn.disabled = false;
@@ -410,15 +777,27 @@ input.addEventListener('input', () => {
   input.style.height = Math.min(input.scrollHeight, 120) + 'px';
 });
 
+/* ============================================================
+   NEW CHAT
+   ============================================================ */
 newChatBtn.onclick = () => {
-  history = [{ role: "system", content: SYSTEM_PROMPT }];
-  chatBox.innerHTML = `<div class="row assistant">
-    <div class="avatar">AI</div>
-    <div class="bubble">Cuộc trò chuyện mới. Hỏi tôi bất cứ điều gì!</div>
-  </div>`;
-  sidebar.classList.remove('open');
-  overlay.classList.remove('show');
+  createChat();
+  renderCurrentChat();
+  closeSidebar();
 };
+
+/* ============================================================
+   AUTO SAVE KHI THOÁT
+   ============================================================ */
+window.addEventListener('beforeunload', saveStore);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) saveStore();
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+renderCurrentChat();
 </script>
 </body>
 </html>
