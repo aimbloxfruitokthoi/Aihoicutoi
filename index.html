@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Luraph — Dashboard</title>
+  <title>Fake Luraph v15.2 — Free Local Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -138,14 +138,14 @@
     }
 
     /* Locked Setting State */
-    .locked-setting {
+    .{
       opacity: 0.72;
       cursor: not-allowed !important;
       user-select: none;
     }
 
-    .locked-setting input,
-    .locked-setting select {
+    .input,
+    .select {
       pointer-events: none;
       cursor: not-allowed !important;
       opacity: 0.85;
@@ -200,10 +200,7 @@
     }
   </style>
 </head>
-  <body>
-  <div style="position:fixed;z-index:9999;right:12px;bottom:12px;max-width:310px;padding:10px 12px;border:1px solid #3b4650;border-radius:10px;background:#171b20;color:#dce7ef;font:11px/1.5 Arial,sans-serif;box-shadow:0 8px 28px #0008">
-    <b style="color:#9be2f2">INTEGRITY CHECK</b><br>Generated Lua files include a SHA-256 fingerprint comment. Compare it with a trusted copy to detect edits. This is tamper evidence, not unbreakable client-side protection.
-  </div>antialiased selection:bg-[#8649b3] selection:text-white">
+<body class="min-h-screen flex flex-col antialiased selection:bg-[#8649b3] selection:text-white">
 
   <!-- TOP ANNOUNCEMENT BAR -->
   <div id="announcement-bar" class="w-full bg-[#2a2a2e] border-b border-[#34343a] text-center py-1.5 px-4 relative z-40 flex items-center justify-center transition-all">
@@ -253,18 +250,7 @@
           </svg>
           <span class="text-[10px] font-medium tracking-tight">Obfuscation</span>
         </button>
-
-        <!-- Purchase -->
-        <button data-nav="purchase" onclick="switchTab('purchase')" class="theme-nav-item nav-btn flex flex-col items-center gap-1.5 w-full py-1 text-[#8e8e98] hover:text-gray-200 transition-colors">
-          <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="5" width="20" height="14" rx="2"></rect>
-            <line x1="2" y1="10" x2="22" y2="10"></line>
-            <line x1="6" y1="15" x2="10" y2="15"></line>
-          </svg>
-          <span class="text-[10px] font-medium tracking-tight">Purchase</span>
-        </button>
-
-        <!-- Account -->
+<!-- Account -->
         <button data-nav="account" onclick="switchTab('account')" class="theme-nav-item nav-btn flex flex-col items-center gap-1.5 w-full py-1 text-[#8e8e98] hover:text-gray-200 transition-colors">
           <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="9"></circle>
@@ -284,7 +270,7 @@
           <span class="text-[10px] font-medium tracking-tight">Tickets</span>
         </button>
 
-        <!-- Deobf (Locked) -->
+        <!-- Deobf -->
         <button data-nav="deobf" onclick="switchTab('deobf')" class="theme-nav-item nav-btn flex flex-col items-center gap-1.5 w-full py-1 text-[#8e8e98] hover:text-gray-200 transition-colors">
           <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
@@ -329,7 +315,7 @@
         <div class="flex items-center gap-4 ml-auto">
           <!-- Obfuscation Header Extra Controls -->
           <div id="obf-header-controls" class="hidden items-center gap-4">
-            <span class="text-[12px] font-semibold text-[#b88ce0]">Tokens: <span id="token-count-display">5</span></span>
+            <span class="text-[12px] font-semibold text-[#b88ce0]">Mode: <span id="token-count-display">FREE</span></span>
             <button onclick="openObfuscateModal()" class="bg-[#9be2f2] hover:bg-[#b5ecfa] text-[#14181f] text-[11px] font-extrabold uppercase tracking-wider px-4 py-2.5 rounded-md shadow-sm transition active:scale-95">
               UPLOAD NEW FILE +
             </button>
@@ -361,61 +347,10 @@
         <!-- ========================================================= -->
         <section id="view-dashboard" class="view-section flex-1 flex items-start justify-center pt-3">
           <div class="w-full max-w-[1060px] grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
-
-            <!-- LEFT CARD: Purchases & Billing History -->
-            <div class="theme-card bg-[#1f1f23] rounded-xl p-5 flex flex-col justify-between min-h-[540px] border border-[#28282d]">
-              <div>
-                <h2 class="text-[14px] font-bold mb-4">Purchases</h2>
-
-                <!-- Inner Plan Box -->
-                <div class="theme-inner bg-[#26262a] rounded-xl py-7 px-4 flex flex-col items-center text-center shadow-inner border border-[#2f2f35]">
-                  <!-- Smiley Icon -->
-                  <div class="w-12 h-12 rounded-full border-[2.5px] border-[#8ce0f3] flex items-center justify-center mb-3 text-[#8ce0f3]">
-                    <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <circle cx="9" cy="9.5" r="1" fill="currentColor"></circle>
-                      <circle cx="15" cy="9.5" r="1" fill="currentColor"></circle>
-                      <path d="M8 14c1 2 7 2 8 0"></path>
-                    </svg>
-                  </div>
-                  <p class="text-[11px] font-medium text-[#8e8e98] mb-1">Luraph Now</p>
-                  <div class="flex items-baseline justify-center gap-1 mb-3">
-                    <span class="text-sm font-bold text-gray-300 -translate-y-2">$</span>
-                    <span class="text-[28px] font-extrabold tracking-tight leading-none">1</span>
-                    <span class="text-[15px] font-bold text-gray-200">/ usage</span>
-                  </div>
-                  <button onclick="switchTab('purchase')" class="text-[10.5px] font-extrabold tracking-wider text-[#8ce0f3] hover:text-[#b7f0fc] uppercase transition">
-                    BILLING INFO +
-                  </button>
-                </div>
-
-                <!-- Billing History -->
-                <h3 class="text-[14px] font-bold mt-6 mb-4">Billing History</h3>
-              </div>
-
-              <div id="dashboard-billing-content" class="flex-1 flex flex-col items-center justify-center text-center py-6">
-                <!-- Crying Sad Face Icon -->
-                <div class="w-12 h-12 rounded-full bg-[#4b5863]/50 flex items-center justify-center mb-3 text-[#8bb8c4]">
-                  <svg class="w-9 h-9" viewBox="0 0 36 36" fill="none">
-                    <circle cx="18" cy="18" r="15" fill="#5e707a" fill-opacity="0.45"/>
-                    <path d="M11 14.5C11.8 13.7 13.2 13.7 14 14.5" stroke="#9ad4e2" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M22 14.5C22.8 13.7 24.2 13.7 25 14.5" stroke="#9ad4e2" stroke-width="2" stroke-linecap="round"/>
-                    <rect x="11.5" y="16" width="2.2" height="7" rx="1.1" fill="#8ce0f3"/>
-                    <rect x="22.3" y="16" width="2.2" height="7" rx="1.1" fill="#8ce0f3"/>
-                    <path d="M14 25C15.2 23.2 20.8 23.2 22 25" stroke="#9ad4e2" stroke-width="2" stroke-linecap="round"/>
-                  </svg>
-                </div>
-                <p class="text-[11px] italic text-[#7c7c87]">There are no invoices here!</p>
-              </div>
-
-              <div class="text-center pt-2">
-                <span class="text-[10px] font-semibold tracking-wider uppercase text-[#7c7c87]">END OF HISTORY</span>
-              </div>
-            </div>
-
             <!-- CENTER CARD: Obfuscation Status & Breakdown -->
             <div class="luraph-purple-card rounded-xl p-5 flex flex-col justify-between min-h-[540px] shadow-xl">
               <!-- Decorative Mesh Wave SVG -->
-              <svg class="absolute inset-0 w-full h-full opacity-25 pointer-events-none animate-wave-slow" viewBox="0 0 400 600" fill="none" preserveAspectRatio="none">
+              <svg class="absolute inset-0 w-full h-full opacity-25 animate-wave-slow" viewBox="0 0 400 600" fill="none" preserveAspectRatio="none">
                 <path d="M-40 160 C 80 80, 220 260, 440 140" stroke="#e9d5ff" stroke-width="1.2" stroke-dasharray="2 4"/>
                 <path d="M-40 180 C 90 100, 230 280, 440 160" stroke="#e9d5ff" stroke-width="1.2" stroke-dasharray="2 4"/>
                 <path d="M-40 200 C 100 120, 240 300, 440 180" stroke="#e9d5ff" stroke-width="1.2" stroke-dasharray="2 4"/>
@@ -573,167 +508,6 @@
 
               <div class="text-center pt-5 pb-1">
                 <span class="text-[10px] font-semibold tracking-wider uppercase text-[#7c7c87]">END OF HISTORY</span>
-              </div>
-            </div>
-
-          </div>
-        </section>
-
-        <!-- ========================================================= -->
-        <!-- 3. PURCHASE PLANS VIEW                                    -->
-        <!-- ========================================================= -->
-        <section id="view-purchase" class="view-section hidden flex-1 flex items-start justify-center pt-4">
-          <div class="w-full max-w-[960px] grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-
-            <!-- Left Column: Your Plan + Billing History -->
-            <div class="space-y-6">
-              <!-- Your Plan Box -->
-              <div class="cyan-outline-card theme-card rounded-xl p-5">
-                <div class="flex items-center justify-between mb-4">
-                  <h2 class="text-[14px] font-bold">Your Plan</h2>
-                  <button onclick="buyTokens()" class="bg-[#9be2f2] hover:bg-[#b5ecfa] text-[#14181f] text-[10.5px] font-extrabold uppercase tracking-wider px-4 py-2 rounded-md transition active:scale-95">
-                    BUY TOKENS +
-                  </button>
-                </div>
-
-                <div class="theme-inner bg-[#26262a] rounded-lg px-4 py-4 flex items-center justify-between border border-[#303036]">
-                  <div class="flex items-center gap-3.5">
-                    <div class="w-9 h-9 rounded-full border-2 border-[#8ce0f3] flex items-center justify-center text-[#8ce0f3]">
-                      <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="9" cy="9.5" r="1" fill="currentColor"></circle>
-                        <circle cx="15" cy="9.5" r="1" fill="currentColor"></circle>
-                        <path d="M8 14c1 2 7 2 8 0" stroke-linecap="round"></path>
-                      </svg>
-                    </div>
-                    <div>
-                      <p class="text-[11px] font-semibold text-[#8ce0f3]">Luraph Now</p>
-                      <p class="text-[15px] font-extrabold">$1 <span class="text-[12px] font-semibold text-gray-300">/ usage</span></p>
-                    </div>
-                  </div>
-                  <button onclick="showToast('Luraph Now includes pay-per-use VM protection & priority queue.', 'info')" class="text-[10px] font-extrabold uppercase tracking-wider text-[#8ce0f3] hover:underline">
-                    PLAN INCLUDES +
-                  </button>
-                </div>
-              </div>
-
-              <!-- Billing History Box -->
-              <div class="cyan-outline-card theme-card rounded-xl p-5">
-                <div class="flex items-center justify-between mb-6">
-                  <h2 class="text-[14px] font-bold">Billing History</h2>
-                  <button onclick="showToast('No saved billing address or payment methods on file.', 'info')" class="bg-[#9be2f2] hover:bg-[#b5ecfa] text-[#14181f] text-[10.5px] font-extrabold uppercase tracking-wider px-4 py-2 rounded-md transition">
-                    SHOW BILLING INFO
-                  </button>
-                </div>
-
-                <div class="flex flex-col items-center justify-center py-4 text-center">
-                  <div class="w-11 h-11 rounded-full bg-[#4b5863]/50 flex items-center justify-center mb-2.5">
-                    <svg class="w-8 h-8" viewBox="0 0 36 36" fill="none">
-                      <circle cx="18" cy="18" r="15" fill="#5e707a" fill-opacity="0.45"/>
-                      <path d="M11 14.5C11.8 13.7 13.2 13.7 14 14.5" stroke="#9ad4e2" stroke-width="2" stroke-linecap="round"/>
-                      <path d="M22 14.5C22.8 13.7 24.2 13.7 25 14.5" stroke="#9ad4e2" stroke-width="2" stroke-linecap="round"/>
-                      <rect x="11.5" y="16" width="2.2" height="7" rx="1.1" fill="#8ce0f3"/>
-                      <rect x="22.3" y="16" width="2.2" height="7" rx="1.1" fill="#8ce0f3"/>
-                      <path d="M14 25C15.2 23.2 20.8 23.2 22 25" stroke="#9ad4e2" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                  </div>
-                  <p class="text-[11px] italic text-[#7c7c87] mb-4">There are no invoices here!</p>
-
-                  <div class="w-full bg-[#2a2a2f] text-[#7c7c87] text-[10px] font-bold uppercase tracking-wider py-2.5 rounded-md">
-                    NO MORE HISTORY
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Right Column: Upgrade Plans -->
-            <div class="cyan-outline-card theme-card rounded-xl p-5">
-              <h2 class="text-[14px] font-bold mb-4">You can add or change plan to:</h2>
-
-              <div class="space-y-3">
-                <!-- Plan 1: Luraph Basic -->
-                <div class="theme-inner bg-[#26262a] rounded-lg p-4 flex items-center justify-between gap-3 border border-[#303036]">
-                  <div class="flex items-center gap-3.5">
-                    <div class="w-9 h-9 rounded-full border-2 border-[#8ce0f3] flex items-center justify-center text-[#8ce0f3] shrink-0">
-                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                      </svg>
-                    </div>
-                    <div>
-                      <p class="text-[11px] font-semibold text-[#8ce0f3]">Luraph Basic</p>
-                      <p class="text-[15px] font-extrabold">$15 <span class="text-[12px] font-semibold text-gray-300">/ month</span></p>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <button onclick="showToast('Selected Luraph Basic ($15/mo)', 'success')" class="bg-[#9be2f2] hover:bg-[#b5ecfa] text-[#14181f] text-[10px] font-extrabold uppercase px-3.5 py-2 rounded transition">BUY NOW</button>
-                    <button onclick="showToast('Basic: 50 obfuscations/mo + Standard VM', 'info')" class="bg-[#323238] hover:bg-[#3d3d44] text-gray-200 text-[10px] font-extrabold uppercase px-3.5 py-2 rounded border border-[#45454e] transition">EXPLORE</button>
-                  </div>
-                </div>
-
-                <!-- Plan 2: Luraph Premium -->
-                <div class="theme-inner bg-[#26262a] rounded-lg p-4 flex items-center justify-between gap-3 border border-[#303036]">
-                  <div class="flex items-center gap-3.5">
-                    <div class="w-9 h-9 flex items-center justify-center text-[#8ce0f3] shrink-0">
-                      <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
-                        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
-                        <path d="M4 22h16"></path>
-                        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
-                        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
-                        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
-                      </svg>
-                    </div>
-                    <div>
-                      <p class="text-[11px] font-semibold text-[#8ce0f3]">Luraph Premium</p>
-                      <p class="text-[15px] font-extrabold">$40 <span class="text-[12px] font-semibold text-gray-300">/ month</span></p>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <button onclick="showToast('Selected Luraph Premium ($40/mo)', 'success')" class="bg-[#9be2f2] hover:bg-[#b5ecfa] text-[#14181f] text-[10px] font-extrabold uppercase px-3.5 py-2 rounded transition">BUY NOW</button>
-                    <button onclick="showToast('Premium: 250 obfuscations/mo + Intense VM + API Access', 'info')" class="bg-[#323238] hover:bg-[#3d3d44] text-gray-200 text-[10px] font-extrabold uppercase px-3.5 py-2 rounded border border-[#45454e] transition">EXPLORE</button>
-                  </div>
-                </div>
-
-                <!-- Plan 3: Luraph Commercial -->
-                <div class="theme-inner bg-[#26262a] rounded-lg p-4 flex items-center justify-between gap-3 border border-[#303036]">
-                  <div class="flex items-center gap-3.5">
-                    <div class="w-9 h-9 flex items-center justify-center text-[#8ce0f3] shrink-0">
-                      <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                        <rect x="4" y="2" width="16" height="20" rx="2"></rect>
-                        <path d="M9 22v-4h6v4"></path>
-                        <path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"></path>
-                      </svg>
-                    </div>
-                    <div>
-                      <p class="text-[11px] font-semibold text-[#8ce0f3]">Luraph Commercial</p>
-                      <p class="text-[15px] font-extrabold">$60 <span class="text-[12px] font-semibold text-gray-300">/ month</span></p>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <button onclick="showToast('Selected Luraph Commercial ($60/mo)', 'success')" class="bg-[#9be2f2] hover:bg-[#b5ecfa] text-[#14181f] text-[10px] font-extrabold uppercase px-3.5 py-2 rounded transition">BUY NOW</button>
-                    <button onclick="showToast('Commercial: Unlimited builds + Dedicated node + CI/CD CLI', 'info')" class="bg-[#323238] hover:bg-[#3d3d44] text-gray-200 text-[10px] font-extrabold uppercase px-3.5 py-2 rounded border border-[#45454e] transition">EXPLORE</button>
-                  </div>
-                </div>
-
-                <!-- Plan 4: Luraph Enterprise -->
-                <div class="theme-inner bg-[#26262a] rounded-lg p-4 flex items-center justify-between gap-3 border border-[#303036]">
-                  <div class="flex items-center gap-3.5">
-                    <div class="w-9 h-9 flex items-center justify-center text-[#8ce0f3] shrink-0">
-                      <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                        <line x1="12" y1="22.08" x2="12" y2="12"></line>
-                      </svg>
-                    </div>
-                    <div>
-                      <p class="text-[11px] font-semibold text-[#8ce0f3]">Luraph Enterprise</p>
-                      <p class="text-[15px] font-extrabold">$100+ <span class="text-[12px] font-semibold text-gray-300">/ month</span></p>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <button onclick="switchTab('tickets')" class="bg-[#9be2f2] hover:bg-[#b5ecfa] text-[#14181f] text-[10px] font-extrabold uppercase px-3 py-2 rounded transition">CONTACT US</button>
-                    <button onclick="showToast('Enterprise: Custom private VM builds & SLA support', 'info')" class="bg-[#323238] hover:bg-[#3d3d44] text-gray-200 text-[10px] font-extrabold uppercase px-3.5 py-2 rounded border border-[#45454e] transition">EXPLORE</button>
-                  </div>
-                </div>
               </div>
             </div>
 
@@ -1029,7 +803,7 @@
         </section>
 
         <!-- ========================================================= -->
-        <!-- DEOBF VIEW (LOCKED - SETTINGS DISABLED)                      -->
+        <!-- DEOBF VIEW (LOCAL EXPERIMENTAL)                      -->
         <!-- ========================================================= -->
         <section id="view-deobf" class="view-section hidden flex-1 flex items-start justify-center pt-4">
           <div class="w-full max-w-[780px] theme-card bg-[#1f1f23] rounded-xl p-6 border border-red-500/40 space-y-5">
@@ -1037,23 +811,20 @@
               <div>
                 <div class="flex items-center gap-2.5">
                   <h2 class="text-[16px] font-extrabold">Deobfuscator (Deobf)</h2>
-                  <span class="px-2.5 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-red-500/20 text-red-400 border border-red-500/40">
-                    LOCKED
-                  </span>
                 </div>
-                <p class="text-[11px] text-[#8e8e98] mt-1">Phần Deobf đã bị khóa: không thể chỉnh sửa setting hoặc bật/tắt bất kỳ tùy chọn nào.</p>
+                <p class="text-[11px] text-[#8e8e98] mt-1">Experimental local controls. Deobfuscation support depends on the local engine.</p>
               </div>
               <span class="text-xs font-mono text-red-400 bg-[#26262a] px-3 py-1.5 rounded-md border border-[#323238] select-none">
-                STATUS: LOCKED
+                STATUS: FREE
               </span>
             </div>
 
-            <!-- Locked settings panel: pointer-events-none + disabled + aria-disabled -->
-            <fieldset disabled aria-disabled="true" class="space-y-3 opacity-60 pointer-events-none select-none">
+            <!-- Locked settings panel: + + aria-disabled -->
+            <fieldset class="space-y-3 select-none">
               <div class="option-card rounded-lg p-3.5">
-                <label class="block text-[11.5px] font-bold text-white mb-2">Deobf VM Mode (Locked)</label>
-                <select disabled class="w-full bg-[#1e1e22] border border-[#3a3a42] rounded-md px-3 py-2 text-[11.5px] font-semibold text-gray-400 cursor-not-allowed">
-                  <option selected>Locked Mode (Read-Only)</option>
+                <label class="block text-[11.5px] font-bold text-white mb-2">Deobf VM Mode</label>
+                <select class="w-full bg-[#1e1e22] border border-[#3a3a42] rounded-md px-3 py-2 text-[11.5px] font-semibold text-gray-400 cursor-not-allowed">
+                  <option selected>Select mode</option>
                   <option>Unpack VM</option>
                   <option>Constant Dump</option>
                 </select>
@@ -1062,29 +833,29 @@
               <div class="option-card rounded-lg p-3.5 flex items-center justify-between">
                 <div>
                   <span class="text-[11.5px] font-bold text-white block">Auto Devirtualize VM</span>
-                  <span class="text-[10.5px] text-[#a1a1aa]">Khóa cứng — không thể bật/tắt</span>
+                  <span class="text-[10.5px] text-[#a1a1aa]">Toggle option</span>
                 </div>
-                <input type="checkbox" disabled checked class="lr-checkbox cursor-not-allowed" />
+                <input type="checkbox" checked class="lr-checkbox cursor-not-allowed" />
               </div>
 
               <div class="option-card rounded-lg p-3.5 flex items-center justify-between">
                 <div>
                   <span class="text-[11.5px] font-bold text-white block">Decrypt Constant Pool</span>
-                  <span class="text-[10.5px] text-[#a1a1aa]">Khóa cứng — không thể bật/tắt</span>
+                  <span class="text-[10.5px] text-[#a1a1aa]">Toggle option</span>
                 </div>
-                <input type="checkbox" disabled class="lr-checkbox cursor-not-allowed" />
+                <input type="checkbox" class="lr-checkbox cursor-not-allowed" />
               </div>
 
               <div class="option-card rounded-lg p-3.5 flex items-center justify-between">
                 <div>
                   <span class="text-[11.5px] font-bold text-white block">Strip Anti-Tamper Guards</span>
-                  <span class="text-[10.5px] text-[#a1a1aa]">Khóa cứng — không thể bật/tắt</span>
+                  <span class="text-[10.5px] text-[#a1a1aa]">Toggle option</span>
                 </div>
-                <input type="checkbox" disabled class="lr-checkbox cursor-not-allowed" />
+                <input type="checkbox" class="lr-checkbox cursor-not-allowed" />
               </div>
 
-              <button type="button" disabled class="w-full bg-[#3a3a42] text-gray-400 text-[11px] font-extrabold uppercase tracking-wider py-2.5 rounded-md cursor-not-allowed">
-                DEOBFUSCATE (LOCKED)
+              <button type="button" class="w-full bg-[#3a3a42] text-gray-400 text-[11px] font-extrabold uppercase tracking-wider py-2.5 rounded-md cursor-not-allowed">
+                DEOBFUSCATE
               </button>
             </fieldset>
           </div>
@@ -1146,17 +917,7 @@
 
       <!-- Modal Scrollable Content -->
       <div class="p-4 overflow-y-auto space-y-3.5 flex-1">
-
-        <!-- Locked Settings Banner -->
-        <div class="bg-[#282230] border border-[#7c42a6]/60 rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 text-[11px] text-purple-200 font-semibold">
-            <svg class="w-3.5 h-3.5 text-[#c084fc] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-            </svg>
-            <span>Preset Configuration Locked (Luraph v15.2 Default Profile)</span>
-          </div>
-          <span class="text-[9.5px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-[#7c42a6]/40 text-purple-200 border border-[#9354c2]/40">LOCKED</span>
+<span class="text-[9.5px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-[#7c42a6]/40 text-purple-200 border border-[#9354c2]/40">LOCKED</span>
         </div>
 
         <!-- Select obfuscation node -->
@@ -1168,7 +929,7 @@
               Locked
             </span>
           </div>
-          <select id="opt-node" disabled class="w-full bg-[#252529] border border-[#3a3a42] rounded-md px-3 py-2 text-[11.5px] font-semibold text-gray-300 focus:outline-none">
+          <select id="opt-node" class="w-full bg-[#252529] border border-[#3a3a42] rounded-md px-3 py-2 text-[11.5px] font-semibold text-gray-300 focus:outline-none">
             <option value="main" selected>main (Recommended)</option>
           </select>
         </div>
@@ -1176,10 +937,10 @@
         <p class="text-[11px] font-bold text-gray-200 pt-0.5">Options:</p>
 
         <!-- Option 1: Intense VM Structure -->
-        <div class="option-card locked-setting rounded-lg p-3.5 block">
+        <div class="option-card rounded-lg p-3.5 block">
           <div class="flex items-center justify-between mb-1">
             <div class="flex items-center gap-2.5">
-              <input type="checkbox" id="opt-intense-vm" disabled class="lr-checkbox">
+              <input type="checkbox" id="opt-intense-vm" class="lr-checkbox">
               <span class="text-[11.5px] font-bold text-white flex items-center gap-1.5">
                 Intense VM Structure
                 <span class="text-[#facc15] text-xs">&#9733;</span>
@@ -1193,10 +954,10 @@
         </div>
 
         <!-- Option 2: Enable GC Fixes -->
-        <div class="option-card locked-setting rounded-lg p-3.5 block">
+        <div class="option-card rounded-lg p-3.5 block">
           <div class="flex items-center justify-between mb-1">
             <div class="flex items-center gap-2.5">
-              <input type="checkbox" id="opt-gc-fixes" disabled class="lr-checkbox">
+              <input type="checkbox" id="opt-gc-fixes" class="lr-checkbox">
               <span class="text-[11.5px] font-bold text-white">Enable GC Fixes</span>
             </div>
             <svg class="w-3.5 h-3.5 text-[#6b6b76]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -1207,12 +968,12 @@
         </div>
 
         <!-- Option 3: Target Version -->
-        <div class="option-card locked-setting rounded-lg p-3.5">
+        <div class="option-card rounded-lg p-3.5">
           <div class="flex items-center justify-between mb-2">
             <label class="block text-[11px] font-bold text-white">Target Version</label>
             <svg class="w-3.5 h-3.5 text-[#6b6b76]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           </div>
-          <select id="opt-target-version" disabled class="w-full bg-[#1e1e22] border border-[#3a3a42] rounded-md px-3 py-2 text-[11.5px] font-semibold text-gray-300 focus:outline-none mb-2">
+          <select id="opt-target-version" class="w-full bg-[#1e1e22] border border-[#3a3a42] rounded-md px-3 py-2 text-[11.5px] font-semibold text-gray-300 focus:outline-none mb-2">
             <option value="Roblox" selected>Roblox</option>
           </select>
           <p class="text-[10.5px] text-[#a1a1aa] leading-relaxed">
@@ -1221,10 +982,10 @@
         </div>
 
         <!-- Option 4: Enable Compatibility Mode -->
-        <div class="option-card locked-setting rounded-lg p-3.5 block">
+        <div class="option-card rounded-lg p-3.5 block">
           <div class="flex items-center justify-between mb-1">
             <div class="flex items-center gap-2.5">
-              <input type="checkbox" id="opt-compat-mode" disabled class="lr-checkbox">
+              <input type="checkbox" id="opt-compat-mode" class="lr-checkbox">
               <span class="text-[11.5px] font-bold text-white">Enable Compatibility Mode</span>
             </div>
             <svg class="w-3.5 h-3.5 text-[#6b6b76]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -1235,10 +996,10 @@
         </div>
 
         <!-- Option 5: Hardcode Globals -->
-        <div class="option-card locked-setting rounded-lg p-3.5 block">
+        <div class="option-card rounded-lg p-3.5 block">
           <div class="flex items-center justify-between mb-1">
             <div class="flex items-center gap-2.5">
-              <input type="checkbox" id="opt-hardcode-globals" disabled class="lr-checkbox">
+              <input type="checkbox" id="opt-hardcode-globals" class="lr-checkbox">
               <span class="text-[11.5px] font-bold text-white">Hardcode Globals</span>
             </div>
             <svg class="w-3.5 h-3.5 text-[#6b6b76]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -1249,12 +1010,12 @@
         </div>
 
         <!-- Option 6: Optimization Level -->
-        <div class="option-card locked-setting rounded-lg p-3.5">
+        <div class="option-card rounded-lg p-3.5">
           <div class="flex items-center justify-between mb-2">
             <label class="block text-[11px] font-bold text-white">Optimization Level</label>
             <svg class="w-3.5 h-3.5 text-[#6b6b76]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           </div>
-          <select id="opt-optimization" disabled class="w-full bg-[#1e1e22] border border-[#3a3a42] rounded-md px-3 py-2 text-[11.5px] font-semibold text-gray-300 focus:outline-none mb-2">
+          <select id="opt-optimization" class="w-full bg-[#1e1e22] border border-[#3a3a42] rounded-md px-3 py-2 text-[11.5px] font-semibold text-gray-300 focus:outline-none mb-2">
             <option value="Level 2" selected>Level 2</option>
           </select>
           <p class="text-[10.5px] text-[#a1a1aa] leading-relaxed">
@@ -1263,10 +1024,10 @@
         </div>
 
         <!-- Option 7: Static Environment -->
-        <div class="option-card locked-setting rounded-lg p-3.5 block">
+        <div class="option-card rounded-lg p-3.5 block">
           <div class="flex items-center justify-between mb-1">
             <div class="flex items-center gap-2.5">
-              <input type="checkbox" id="opt-static-env" disabled class="lr-checkbox">
+              <input type="checkbox" id="opt-static-env" class="lr-checkbox">
               <span class="text-[11.5px] font-bold text-white">Static Environment</span>
             </div>
             <svg class="w-3.5 h-3.5 text-[#6b6b76]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -1277,10 +1038,10 @@
         </div>
 
         <!-- Option 8: VM Compression (Checked & Locked) -->
-        <div class="option-card is-checked locked-setting rounded-lg p-3.5 block">
+        <div class="option-card is-checked rounded-lg p-3.5 block">
           <div class="flex items-center justify-between mb-1">
             <div class="flex items-center gap-2.5">
-              <input type="checkbox" id="opt-vm-compression" checked disabled class="lr-checkbox">
+              <input type="checkbox" id="opt-vm-compression" checked class="lr-checkbox">
               <span class="text-[11.5px] font-bold text-white flex items-center gap-1.5">
                 VM Compression
                 <span class="text-[#facc15] text-xs">&#9733;</span>
@@ -1294,10 +1055,10 @@
         </div>
 
         <!-- Option 9: Disable Line Information (Checked & Locked) -->
-        <div class="option-card is-checked locked-setting rounded-lg p-3.5 block">
+        <div class="option-card is-checked rounded-lg p-3.5 block">
           <div class="flex items-center justify-between mb-1">
             <div class="flex items-center gap-2.5">
-              <input type="checkbox" id="opt-disable-lines" checked disabled class="lr-checkbox">
+              <input type="checkbox" id="opt-disable-lines" checked class="lr-checkbox">
               <span class="text-[11.5px] font-bold text-white">Disable Line Information</span>
             </div>
             <svg class="w-3.5 h-3.5 text-[#c084fc]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -1308,10 +1069,10 @@
         </div>
 
         <!-- Option 10: Use Debug Library -->
-        <div class="option-card locked-setting rounded-lg p-3.5 block">
+        <div class="option-card rounded-lg p-3.5 block">
           <div class="flex items-center justify-between mb-1">
             <div class="flex items-center gap-2.5">
-              <input type="checkbox" id="opt-debug-lib" disabled class="lr-checkbox">
+              <input type="checkbox" id="opt-debug-lib" class="lr-checkbox">
               <span class="text-[11.5px] font-bold text-white">Use Debug Library</span>
             </div>
             <svg class="w-3.5 h-3.5 text-[#6b6b76]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -1362,7 +1123,7 @@
     // STATE & INITIALIZATION
     // =========================================================================
     let currentTab = 'dashboard';
-    let tokens = 5;
+    let tokens = Infinity;
     let uploadedFileContent = '';
     let uploadedFileName = '';
     let recentObfuscations = [];
@@ -1374,9 +1135,6 @@
       `,
       obfuscation: `
         <h1 class="text-[22px] sm:text-[25px] font-extrabold tracking-tight">Obfuscation</h1>
-      `,
-      purchase: `
-        <h1 class="text-[22px] sm:text-[25px] font-extrabold tracking-tight">Purchase Plans</h1>
       `,
       account: `
         <h1 class="text-[22px] sm:text-[25px] font-extrabold tracking-tight">Your Account</h1>
@@ -1438,10 +1196,10 @@
       const titleMap = {
         dashboard: 'Luraph — Dashboard',
         obfuscation: 'Luraph — Obfuscation',
-        purchase: 'Luraph — Purchase Plans',
+        
         account: 'Luraph — Your Account',
         documentation: 'Luraph — Documentation (v15)',
-        deobf: 'Luraph — Deobf (Locked)',
+        deobf: 'Luraph — Deobf',
         tickets: 'Luraph — Tickets'
       };
       document.title = titleMap[tabName] || 'Luraph';
@@ -1537,20 +1295,22 @@ end`;
       }
 
       const fileName = uploadedFileName || 'script.lua';
-      // Locked Preset Configuration (immune to DOM manipulation)
-      const options = Object.freeze({
-        node: 'main',
-        intense_vm: false,
-        gc_fixes: false,
-        target_version: 'Roblox',
-        compatibility_mode: false,
-        hardcode_globals: false,
-        optimization_level: 'Level 2',
-        static_env: false,
-        vm_compression: true,
-        disable_line_info: true,
-        use_debug_lib: false,
-      });
+      // Free local configuration: read options selected in this interface.
+      const checked = id => !!document.getElementById(id)?.checked;
+      const value = (id, fallback) => document.getElementById(id)?.value ?? fallback;
+      const options = {
+        node: value('opt-node', 'main'),
+        intense_vm: checked('opt-intense-vm'),
+        gc_fixes: checked('opt-gc-fixes'),
+        target_version: value('opt-target-version', 'Roblox'),
+        compatibility_mode: checked('opt-compatibility-mode'),
+        hardcode_globals: checked('opt-hardcode-globals'),
+        optimization_level: value('opt-optimization-level', 'Level 2'),
+        static_env: checked('opt-static-env'),
+        vm_compression: checked('opt-vm-compression'),
+        disable_line_info: checked('opt-disable-line-info'),
+        use_debug_lib: checked('opt-debug-lib'),
+      };
 
       closeObfuscateModal();
       switchTab('dashboard');
@@ -1615,22 +1375,7 @@ end`;
       centerTitle.innerHTML = 'No obfuscations are<br>currently running';
       centerSub.classList.add('hidden');
 
-      if (tokens > 0) {
-        tokens--;
-        document.getElementById('token-count-display').textContent = tokens;
-      }
-
-      // Integrity fingerprint: SHA-256 of generated code, recorded in a Lua comment.
-      // Keep the digest separate from the hashed payload so it can be independently checked.
-      let integrityLine = '-- Integrity-SHA256: unavailable (Web Crypto not supported)';
-      try {
-        if (window.crypto && crypto.subtle && window.TextEncoder) {
-          const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(obfuscatedOutput));
-          const hex = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
-          integrityLine = '-- Integrity-SHA256: ' + hex;
-        }
-      } catch (_) {}
-      obfuscatedOutput += '\n' + integrityLine + '\n';
+      document.getElementById('token-count-display').textContent = 'FREE';
 
       // Add entry to Recent Obfuscations
       const outName = fileName.replace(/\.lua(u)?$/i, '') + '_obf.lua';
@@ -1750,12 +1495,6 @@ end)(string.byte,${xorKey},string.sub,string.char,loadstring or load)`;
       const input = document.getElementById('api-token-field');
       copyTextToClipboard(input.value);
       showToast('API Token copied to clipboard!', 'success');
-    }
-
-    function buyTokens() {
-      tokens += 5;
-      document.getElementById('token-count-display').textContent = tokens;
-      showToast('Added +5 Luraph Usage Tokens to your balance!', 'success');
     }
 
     function copyTextToClipboard(text) {
