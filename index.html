@@ -288,6 +288,13 @@
   </div>
 </div>
 
+<div class="modal" id="preview-modal">
+  <div class="modal-content" style="max-width:960px;height:90vh;">
+    <div class="modal-header"><span>Xem trước</span><button class="ghost-btn" id="preview-close">✕</button></div>
+    <iframe id="preview-frame" sandbox="allow-scripts allow-forms allow-modals allow-popups" style="flex:1;border:none;background:#fff;width:100%;"></iframe>
+  </div>
+</div>
+
 <div class="modal" id="settings-modal">
   <div class="modal-content">
     <div class="modal-header"><span>Cài đặt</span><button class="ghost-btn" id="settings-close">✕</button></div>
@@ -381,25 +388,32 @@ function textBlock(src) {
   }
   flushP(); flushL(); return html;
 }
-function renderMarkdown(text) {
+function renderMarkdown(text, final = true) {
   let html = '', last = 0, m; const re = /```(\w+)?\n?([\s\S]*?)(```|$)/g;
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) html += textBlock(text.slice(last, m.index));
-    html += renderCodeBlock((m[1] || 'text').toLowerCase(), m[2].replace(/\n$/, ''));
+    html += renderCodeBlock((m[1] || 'text').toLowerCase(), m[2].replace(/\n$/, ''), final && m[3] === '```');
     last = re.lastIndex; if (m[3] === '') break;
   }
   if (last < text.length) html += textBlock(text.slice(last));
   return html;
 }
-function renderCodeBlock(lang, code) {
-  const isHTML = ['html', 'htm'].includes(lang);
-  return `<div class="code-block" data-lang="${escapeHtml(lang)}" data-code="${encodeURIComponent(code)}">
+function isHtmlCode(lang, code) {
+  if (['html', 'htm'].includes(lang)) return true;
+  return /^(text|xml|plaintext|txt|)$/.test(lang) && /^\s*(<!doctype html|<html[\s>]|<head[\s>]|<body[\s>])/i.test(code);
+}
+function renderCodeBlock(lang, code, final = true) {
+  const isHTML = isHtmlCode(lang, code);
+  const tabs = isHTML && final
+    ? '<button class="code-tab" data-tab="code">Mã</button><button class="code-tab active" data-tab="preview">Xem trước</button>'
+    : `<button class="code-tab active" data-tab="code">${escapeHtml((isHTML ? 'html' : lang).toUpperCase())}</button>`;
+  return `<div class="code-block" data-lang="${escapeHtml(isHTML ? 'html' : lang)}" data-html="${isHTML && final ? 1 : 0}" data-code="${encodeURIComponent(code)}">
     <div class="code-header">
-      <div class="code-tabs"><button class="code-tab active" data-tab="code">${escapeHtml(lang.toUpperCase())}</button>${isHTML ? '<button class="code-tab" data-tab="preview">Xem trước</button>' : ''}</div>
-      <div class="code-actions"><button class="icon-btn copy-code">Sao chép</button><button class="icon-btn view-code">Phóng to</button></div>
+      <div class="code-tabs">${tabs}</div>
+      <div class="code-actions"><button class="icon-btn copy-code">Sao chép</button><button class="icon-btn view-code" title="Phóng to">⤢</button></div>
     </div>
     <pre class="code-content">${escapeHtml(code)}</pre>
-    ${isHTML ? '<iframe class="code-preview" sandbox="allow-scripts"></iframe>' : ''}
+    ${isHTML && final ? '<iframe class="code-preview" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe>' : ''}
   </div>`;
 }
 function attachCodeHandlers(container) {
@@ -412,14 +426,23 @@ function attachCodeHandlers(container) {
       }
       copyBtn.textContent = 'Đã chép ✓'; setTimeout(() => copyBtn.textContent = 'Sao chép', 1500);
     };
-    block.querySelector('.view-code').onclick = () => { modalTitle.textContent = `Code · ${lang.toUpperCase()}`; modalBody.textContent = code; codeModal.classList.add('show'); };
+    block.querySelector('.view-code').onclick = () => {
+      if (block.classList.contains('previewing')) {
+        $('preview-frame').srcdoc = code; $('preview-modal').classList.add('show');
+      } else { modalTitle.textContent = `Code · ${lang.toUpperCase()}`; modalBody.textContent = code; codeModal.classList.add('show'); }
+    };
     tabs.forEach(tab => tab.onclick = () => {
       tabs.forEach(t => t.classList.remove('active')); tab.classList.add('active');
       if (tab.dataset.tab === 'preview' && iframe) { block.classList.add('previewing'); iframe.srcdoc = code; }
       else block.classList.remove('previewing');
     });
+    // HTML: mở sẵn tab Xem trước
+    if (block.dataset.html === '1' && iframe) { block.classList.add('previewing'); iframe.srcdoc = code; }
   });
 }
+const closePreview = () => { $('preview-modal').classList.remove('show'); setTimeout(() => $('preview-frame').srcdoc = '', 400); };
+$('preview-close').onclick = closePreview;
+$('preview-modal').onclick = e => { if (e.target.id === 'preview-modal') closePreview(); };
 $('modal-close').onclick = () => codeModal.classList.remove('show');
 codeModal.onclick = e => { if (e.target === codeModal) codeModal.classList.remove('show'); };
 
@@ -517,6 +540,14 @@ reloadBtn.onclick = async () => {
 };
 async function requestWakeLock() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {} }
 
+async function recoverEngine() {
+  try { await engine?.unload(); } catch(e) {}
+  engine = null;
+  engine = await webllm.CreateMLCEngine(settings.lastModel || modelSelect.value, {
+    initProgressCallback: p => setStatus(`Đang hồi phục… ${Math.round(p.progress * 100)}%`, 'work')
+  });
+}
+
 async function sendToAI() {
   if (!engine || busy) return;
   const chat = getCurrentChat();
@@ -534,14 +565,26 @@ async function sendToAI() {
   const bubble = row.querySelector('.bubble'); chatBox.appendChild(row); chatBox.scrollTop = chatBox.scrollHeight;
 
   let full = '', pending = false;
-  const paint = () => { pending = false; bubble.innerHTML = renderMarkdown(full); bubble.classList.add('caret'); if (nearBottom()) chatBox.scrollTop = chatBox.scrollHeight; };
+  const paint = () => { pending = false; bubble.innerHTML = renderMarkdown(full, false); bubble.classList.add('caret'); if (nearBottom()) chatBox.scrollTop = chatBox.scrollHeight; };
   try {
     const messages = [{ role: 'system', content: settings.systemPrompt }, ...chat.messages.map(m => ({ role: m.role, content: m.content }))];
-    const stream = await engine.chat.completions.create({ messages, temperature: settings.temperature, max_tokens: settings.maxTokens, stream: true });
-    for await (const chunk of stream) {
-      const delta = chunk.choices?.[0]?.delta?.content || '';
-      if (delta) { full += delta; if (!pending) { pending = true; requestAnimationFrame(paint); } }
-      if (stopRequested) break;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const stream = await engine.chat.completions.create({ messages, temperature: settings.temperature, max_tokens: settings.maxTokens, stream: true });
+        for await (const chunk of stream) {
+          const delta = chunk.choices?.[0]?.delta?.content || '';
+          if (delta) { full += delta; if (!pending) { pending = true; requestAnimationFrame(paint); } }
+          if (stopRequested) break;
+        }
+        break;
+      } catch (e) {
+        // GPU bị hệ thống thu hồi (hay gặp trên iPhone) -> tự nạp lại model rồi thử lại 1 lần
+        if (attempt === 0 && !full && /dispos|lost|destroy|invalid/i.test(String(e?.message || e))) {
+          setStatus('Đang hồi phục…', 'work'); await recoverEngine(); setStatus('Đang nghĩ…', 'work');
+          continue;
+        }
+        throw e;
+      }
     }
     bubble.classList.remove('caret');
     if (full.trim()) {
