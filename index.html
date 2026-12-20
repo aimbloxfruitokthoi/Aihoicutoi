@@ -3,196 +3,277 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Local — Hỏi gì cũng trả lời</title>
+<title>AI Local — ChatGPT Style</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #212121;
+    --sidebar: #171717;
+    --panel: #2f2f2f;
+    --border: #3a3a3a;
+    --text: #ececec;
+    --muted: #9b9b9b;
+    --accent: #10a37f;
+  }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    background: #0a0a0f;
-    color: #e5e5e5;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
     height: 100vh;
     display: flex;
+    overflow: hidden;
+  }
+
+  /* ===== Sidebar ===== */
+  #sidebar {
+    width: 260px;
+    background: var(--sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
     flex-direction: column;
+    padding: 12px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  #sidebar h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 4px 8px;
+    letter-spacing: 0.5px;
+  }
+  #new-chat {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.15s;
+  }
+  #new-chat:hover { background: var(--panel); }
+  #model-select {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    width: 100%;
+    cursor: pointer;
+  }
+  #load-btn {
+    background: var(--accent);
+    border: none;
+    color: white;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #load-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  #status {
+    font-size: 12px;
+    color: var(--muted);
+    padding: 8px;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+
+  /* ===== Main ===== */
+  #main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
   header {
-    padding: 12px 20px;
-    background: #15151f;
-    border-bottom: 1px solid #252533;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
+    justify-content: space-between;
   }
-  header h1 { font-size: 16px; font-weight: 600; }
-  header h1 span { color: #4ade80; }
-  select, button {
-    background: #252533;
-    color: #e5e5e5;
-    border: 1px solid #353545;
-    border-radius: 8px;
-    padding: 8px 12px;
-    font-size: 13px;
-    cursor: pointer;
-    font-family: inherit;
+  header h1 { font-size: 15px; font-weight: 600; }
+  header .badge {
+    font-size: 11px;
+    background: var(--panel);
+    padding: 4px 10px;
+    border-radius: 12px;
+    color: var(--muted);
   }
-  select:hover, button:hover:not(:disabled) { background: #353545; }
-  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
   #chat {
     flex: 1;
     overflow-y: auto;
-    padding: 20px;
+    padding: 24px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 24px;
     scroll-behavior: smooth;
   }
-  .msg {
-    max-width: 85%;
-    padding: 12px 16px;
-    border-radius: 16px;
-    line-height: 1.6;
-    font-size: 14px;
-    white-space: pre-wrap;
-    word-wrap: break-word;
-  }
-  .user {
-    align-self: flex-end;
-    background: #2563eb;
-    color: white;
-    border-bottom-right-radius: 4px;
-  }
-  .assistant {
-    align-self: flex-start;
-    background: #1a1a2e;
-    border: 1px solid #252533;
-    border-bottom-left-radius: 4px;
-  }
-  .assistant code {
-    background: #0d0d1a;
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-family: 'Courier New', monospace;
-    font-size: 13px;
-    color: #fbbf24;
-  }
-  .assistant pre {
-    background: #0d0d1a;
-    padding: 12px;
-    border-radius: 8px;
-    overflow-x: auto;
-    margin: 8px 0;
-    border: 1px solid #252533;
-  }
-  .system {
-    align-self: center;
-    background: #2a2a1a;
-    color: #fbbf24;
-    font-size: 12px;
-    padding: 8px 14px;
-    border-radius: 20px;
-    text-align: center;
-  }
-  .error { background: #3a1a1a; color: #f87171; border-color: #4a2a2a; }
-  #input-area {
-    padding: 12px 20px;
-    background: #15151f;
-    border-top: 1px solid #252533;
+  .row {
     display: flex;
-    gap: 10px;
-    align-items: flex-end;
+    gap: 14px;
+    max-width: 820px;
+    width: 100%;
+    margin: 0 auto;
   }
-  textarea {
-    flex: 1;
-    background: #0a0a0f;
-    color: #e5e5e5;
-    border: 1px solid #252533;
-    border-radius: 12px;
-    padding: 10px 14px;
-    font-family: inherit;
+  .row.user { flex-direction: row-reverse; }
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
     font-size: 14px;
-    resize: none;
-    max-height: 150px;
-    outline: none;
-  }
-  textarea:focus { border-color: #2563eb; }
-  #send-btn {
-    background: #2563eb;
-    color: white;
-    border: none;
-    padding: 10px 20px;
     font-weight: 600;
   }
-  #send-btn:hover:not(:disabled) { background: #1d4ed8; }
-  #status {
-    font-size: 12px;
-    color: #888;
-    padding: 4px 20px;
-    min-height: 24px;
-    background: #15151f;
+  .row.user .avatar { background: #5436da; }
+  .row.assistant .avatar { background: var(--accent); }
+  .bubble {
+    padding: 12px 16px;
+    border-radius: 14px;
+    line-height: 1.65;
+    font-size: 14.5px;
+    max-width: calc(100% - 60px);
+    word-wrap: break-word;
+    overflow-wrap: anywhere;
   }
+  .row.user .bubble {
+    background: #2f2f2f;
+    border-bottom-right-radius: 4px;
+  }
+  .row.assistant .bubble {
+    background: transparent;
+    padding-left: 0;
+  }
+  .bubble pre {
+    background: #0d0d0d;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    overflow-x: auto;
+    margin: 10px 0;
+    font-size: 13px;
+    position: relative;
+  }
+  .bubble code {
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 13px;
+  }
+  .bubble p { margin: 8px 0; }
+  .bubble p:first-child { margin-top: 0; }
+  .bubble p:last-child { margin-bottom: 0; }
+  .copy-btn {
+    position: absolute;
+    top: 6px; right: 6px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { color: var(--text); }
   .typing::after {
     content: "▋";
     animation: blink 1s infinite;
-    color: #4ade80;
+    color: var(--accent);
   }
   @keyframes blink { 50% { opacity: 0; } }
-  .suggestions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    padding: 0 20px 12px;
-    background: #15151f;
+
+  /* ===== Input ===== */
+  #input-area {
+    padding: 16px 24px 24px;
+    border-top: 1px solid var(--border);
   }
-  .suggestion {
-    background: #252533;
-    border: 1px solid #353545;
-    padding: 6px 12px;
+  .input-wrap {
+    max-width: 820px;
+    margin: 0 auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
     border-radius: 16px;
-    font-size: 12px;
-    cursor: pointer;
-    color: #a0a0b0;
+    padding: 10px 14px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
   }
-  .suggestion:hover { background: #353545; color: #e5e5e5; }
+  textarea {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14.5px;
+    resize: none;
+    max-height: 160px;
+    outline: none;
+    line-height: 1.5;
+  }
+  textarea::placeholder { color: var(--muted); }
+  #send-btn {
+    background: var(--accent);
+    border: none;
+    color: white;
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  #send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  @media (max-width: 768px) {
+    #sidebar { display: none; }
+    #chat { padding: 16px; }
+    .row { gap: 10px; }
+    .avatar { width: 26px; height: 26px; font-size: 12px; }
+  }
 </style>
 </head>
 <body>
+
+<aside id="sidebar">
+  <h2>AI LOCAL</h2>
+  <button id="new-chat">＋ Cuộc trò chuyện mới</button>
+  <select id="model-select">
+    <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen2.5 3B</option>
+    <option value="Llama-3.2-3B-Instruct-q4f16_1-MLC">Llama 3.2 3B</option>
+    <option value="Qwen2.5-7B-Instruct-q4f16_1-MLC">Qwen2.5 7B</option>
+    <option value="Llama-3.1-8B-Instruct-q4f16_1-MLC">Llama 3.1 8B</option>
+  </select>
+  <button id="load-btn">Tải model</button>
+  <div id="status">Chưa tải model</div>
+</aside>
+
+<div id="main">
   <header>
-    <h1>🧠 AI <span>Local</span> — Hỏi gì cũng trả lời</h1>
-    <div style="display:flex;gap:8px;">
-      <select id="model-select">
-        <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC">Qwen2.5 3B ⭐ (khuyên dùng)</option>
-        <option value="Llama-3.2-3B-Instruct-q4f16_1-MLC">Llama 3.2 3B</option>
-        <option value="Qwen2.5-7B-Instruct-q4f16_1-MLC">Qwen2.5 7B (mạnh, cần 8GB+ VRAM)</option>
-        <option value="Llama-3.1-8B-Instruct-q4f16_1-MLC">Llama 3.1 8B (mạnh nhất, cần 8GB+ VRAM)</option>
-        <option value="Phi-3.5-mini-instruct-q4f16_1-MLC">Phi 3.5 mini (nhẹ)</option>
-      </select>
-      <button id="load-btn">Load Model</button>
-      <button id="clear-btn">Xóa chat</button>
-    </div>
+    <h1>AI Local</h1>
+    <span class="badge">100% local · WebGPU</span>
   </header>
-  
+
   <div id="chat">
-    <div class="system">
-      ⚡ WebGPU chạy AI ngay trong trình duyệt — 100% local, không gửi dữ liệu đi đâu.<br>
-      Lần đầu tải model (~2-5GB), sau đó cache lại và chạy offline.
+    <div class="row assistant">
+      <div class="avatar">AI</div>
+      <div class="bubble">Xin chào! Tôi chạy hoàn toàn trong trình duyệt của bạn. Hãy tải model ở thanh bên trái để bắt đầu.</div>
     </div>
   </div>
-  
-  <div id="status">Chưa load model</div>
-  
-  <div class="suggestions" id="suggestions" style="display:none;">
-    <div class="suggestion">Giải thích AI là gì?</div>
-    <div class="suggestion">Viết code Python tính Fibonacci</div>
-    <div class="suggestion">Tại sao bầu trời màu xanh?</div>
-    <div class="suggestion">Kể chuyện ngắn sáng tạo</div>
-    <div class="suggestion">So sánh TCP và UDP</div>
-  </div>
-  
+
   <div id="input-area">
-    <textarea id="input" rows="1" placeholder="Hỏi bất cứ điều gì... (Enter gửi, Shift+Enter xuống dòng)" disabled></textarea>
-    <button id="send-btn" disabled>Gửi</button>
+    <div class="input-wrap">
+      <textarea id="input" rows="1" placeholder="Nhập tin nhắn..." disabled></textarea>
+      <button id="send-btn" disabled>↑</button>
+    </div>
   </div>
+</div>
 
 <script type="module">
 import * as webllm from "https://esm.run/@mlc-ai/web-llm";
@@ -201,167 +282,164 @@ const chatBox = document.getElementById('chat');
 const input = document.getElementById('input');
 const sendBtn = document.getElementById('send-btn');
 const loadBtn = document.getElementById('load-btn');
-const clearBtn = document.getElementById('clear-btn');
 const statusEl = document.getElementById('status');
 const modelSelect = document.getElementById('model-select');
-const suggestions = document.getElementById('suggestions');
+const newChatBtn = document.getElementById('new-chat');
 
 let engine = null;
-let isLoading = false;
+let busy = false;
 
-// 🎯 SYSTEM PROMPT mạnh — giúp trả lời mọi câu hỏi tốt hơn
-const SYSTEM_PROMPT = `Bạn là trợ lý AI thông minh, uyên bác và hữu ích. Nguyên tắc:
+const SYSTEM_PROMPT = `Bạn là trợ lý AI hữu ích. Trả lời bằng tiếng Việt, rõ ràng, đầy đủ. Nếu viết code, dùng markdown code block.`;
 
-1. TRẢ LỜI MỌI CÂU HỎI: kiến thức phổ thông, khoa học, lịch sử, toán, lập trình, văn học, đời sống, sáng tạo...
-2. LUÔN trả lời bằng tiếng Việt tự nhiên, rõ ràng (trừ khi user hỏi bằng ngôn ngữ khác).
-3. Nếu câu hỏi phức tạp → chia ý rõ ràng, dùng ví dụ minh họa.
-4. Nếu viết code → dùng markdown \`\`\`language ... \`\`\`, có giải thích.
-5. Nếu không chắc chắn → nói rõ "Tôi không chắc" thay vì bịa đặt.
-6. Có thể sáng tạo, viết truyện, thơ, kịch bản khi được yêu cầu.
-7. Trả lời ĐẦY ĐỦ, không quá ngắn cũng không lan man.`;
+let history = [{ role: "system", content: SYSTEM_PROMPT }];
 
-let messages = [{ role: "system", content: SYSTEM_PROMPT }];
+function setStatus(t) { statusEl.textContent = t; }
 
-// Kiểm tra WebGPU
-if (!navigator.gpu) {
-  showSystem('❌ Trình duyệt không hỗ trợ WebGPU. Dùng Chrome/Edge 113+, Safari 18+, hoặc Firefox Nightly.');
-  loadBtn.disabled = true;
-}
-
-function showSystem(text) {
-  const div = document.createElement('div');
-  div.className = 'system';
-  div.textContent = text;
-  chatBox.appendChild(div);
+function scrollBottom() {
   chatBox.scrollTop = chatBox.scrollHeight;
 }
 
-function addMessage(role, text) {
-  const div = document.createElement('div');
-  div.className = 'msg ' + role;
-  div.textContent = text;
-  chatBox.appendChild(div);
-  chatBox.scrollTop = chatBox.scrollHeight;
-  return div;
+function addRow(role, text) {
+  const row = document.createElement('div');
+  row.className = 'row ' + role;
+  row.innerHTML = `<div class="avatar">${role === 'user' ? 'B' : 'AI'}</div><div class="bubble"></div>`;
+  const bubble = row.querySelector('.bubble');
+  bubble.textContent = text;
+  chatBox.appendChild(row);
+  scrollBottom();
+  return bubble;
 }
 
-function setStatus(text) { statusEl.textContent = text; }
+// Render Markdown đơn giản (bold, code block, inline code)
+function renderMarkdown(text) {
+  let html = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 
-// Load model
+  html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    return `<pre><button class="copy-btn">Sao chép</button><code>${code.trim()}</code></pre>`;
+  });
+
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\n/g, '<br>');
+  return html;
+}
+
+function attachCopyButtons(bubble) {
+  bubble.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.onclick = () => {
+      const code = btn.nextElementSibling.textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        btn.textContent = 'Đã chép';
+        setTimeout(() => btn.textContent = 'Sao chép', 1200);
+      });
+    };
+  });
+}
+
+// ===== Load model =====
 loadBtn.addEventListener('click', async () => {
-  if (isLoading || engine) return;
-  isLoading = true;
+  if (busy || engine) return;
+  busy = true;
   loadBtn.disabled = true;
   modelSelect.disabled = true;
-  
+
   const modelId = modelSelect.value;
   setStatus(`Đang tải ${modelId}...`);
-  showSystem(`📥 Đang tải model ${modelId}... (lần đầu có thể mất 3-5 phút)`);
-  
+
   try {
     engine = await webllm.CreateMLCEngine(modelId, {
-      initProgressCallback: (progress) => {
-        const pct = Math.round(progress.progress * 100);
-        setStatus(`⏳ Tải model: ${pct}% — ${progress.text || ''}`);
+      initProgressCallback: (p) => {
+        setStatus(`Tải ${Math.round(p.progress * 100)}%`);
       }
     });
-    
-    setStatus('✅ Model đã sẵn sàng!');
-    showSystem('✅ Load xong! Hỏi bất cứ điều gì nào 👇');
+    setStatus('Sẵn sàng');
     input.disabled = false;
     sendBtn.disabled = false;
-    suggestions.style.display = 'flex';
     input.focus();
   } catch (err) {
-    console.error(err);
-    setStatus('❌ Lỗi load model');
-    showSystem('Lỗi load: ' + err.message);
+    setStatus('Lỗi: ' + err.message);
     loadBtn.disabled = false;
     modelSelect.disabled = false;
   } finally {
-    isLoading = false;
+    busy = false;
   }
 });
 
-// Gửi tin nhắn
-async function sendMessage() {
+// ===== Gửi tin nhắn =====
+async function send() {
   const text = input.value.trim();
-  if (!text || !engine) return;
-  
-  addMessage('user', text);
-  messages.push({ role: "user", content: text });
+  if (!text || !engine || busy) return;
+
+  addRow('user', text);
+  history.push({ role: "user", content: text });
   input.value = '';
   input.style.height = 'auto';
-  suggestions.style.display = 'none';
-  
+
+  busy = true;
   sendBtn.disabled = true;
-  setStatus('🤔 AI đang suy nghĩ...');
-  
-  const aiDiv = addMessage('assistant', '');
-  aiDiv.classList.add('typing');
-  
-  let fullText = '';
+  setStatus('AI đang trả lời...');
+
+  const bubble = addRow('assistant', '');
+  bubble.classList.add('typing');
+
+  let full = '';
   try {
     const stream = await engine.chat.completions.create({
-      messages: messages,
+      messages: history,
       temperature: 0.8,
-      top_p: 0.95,
       max_tokens: 2048,
       stream: true
     });
-    
+
     for await (const chunk of stream) {
       const delta = chunk.choices[0]?.delta?.content || '';
-      fullText += delta;
-      aiDiv.textContent = fullText;
-      chatBox.scrollTop = chatBox.scrollHeight;
+      full += delta;
+      bubble.textContent = full;
+      scrollBottom();
     }
-    
-    aiDiv.classList.remove('typing');
-    messages.push({ role: "assistant", content: fullText });
-    setStatus('✅ Sẵn sàng');
+
+    bubble.classList.remove('typing');
+    bubble.innerHTML = renderMarkdown(full);
+    attachCopyButtons(bubble);
+
+    history.push({ role: "assistant", content: full });
+    setStatus('Sẵn sàng');
   } catch (err) {
-    console.error(err);
-    aiDiv.classList.remove('typing');
-    aiDiv.classList.add('error');
-    aiDiv.textContent = 'Lỗi: ' + err.message;
-    setStatus('❌ Có lỗi');
+    bubble.classList.remove('typing');
+    bubble.textContent = 'Lỗi: ' + err.message;
+    setStatus('Có lỗi');
   } finally {
+    busy = false;
     sendBtn.disabled = false;
     input.focus();
   }
 }
 
-sendBtn.addEventListener('click', sendMessage);
+sendBtn.onclick = send;
 
-input.addEventListener('keydown', (e) => {
+input.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
-    sendMessage();
+    send();
   }
 });
 
 input.addEventListener('input', () => {
   input.style.height = 'auto';
-  input.style.height = Math.min(input.scrollHeight, 150) + 'px';
+  input.style.height = Math.min(input.scrollHeight, 160) + 'px';
 });
 
-// Gợi ý câu hỏi
-suggestions.querySelectorAll('.suggestion').forEach(el => {
-  el.addEventListener('click', () => {
-    input.value = el.textContent;
-    sendMessage();
-  });
-});
-
-// Xóa chat
-clearBtn.addEventListener('click', async () => {
-  if (engine) {
-    try { await engine.resetChat(); } catch(e) {}
-  }
-  messages = [{ role: "system", content: SYSTEM_PROMPT }];
-  chatBox.innerHTML = '<div class="system">✨ Đã xóa chat. Hỏi câu mới nào!</div>';
-});
+newChatBtn.onclick = () => {
+  history = [{ role: "system", content: SYSTEM_PROMPT }];
+  chatBox.innerHTML = `<div class="row assistant">
+    <div class="avatar">AI</div>
+    <div class="bubble">Cuộc trò chuyện mới. Hỏi tôi bất cứ điều gì!</div>
+  </div>`;
+  setStatus('Sẵn sàng');
+};
 </script>
 </body>
 </html>
