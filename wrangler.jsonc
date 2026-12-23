@@ -12,7 +12,7 @@
     {
       "binding": "DB",
       "database_name": "script-hosting-db",
-      "database_id": "REPLACE_WITH_DATABASE_ID"
+      "database_id": "a3ac1a56-e3d6-4b2c-8a0f-09ad72bc5465"
     }
   ]
 }
