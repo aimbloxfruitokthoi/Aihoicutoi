@@ -1,0 +1,16 @@
+{
+  "name": "script-hosting-manager",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:create": "wrangler d1 create script-hosting-db",
+    "db:local": "wrangler d1 execute script-hosting-db --local --file=./schema.sql",
+    "db:remote": "wrangler d1 execute script-hosting-db --remote --file=./schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^4.33.1"
+  }
+}

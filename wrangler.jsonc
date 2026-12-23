@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "script-hosting-manager",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-22",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "script-hosting-db",
+      "database_id": "REPLACE_WITH_DATABASE_ID"
+    }
+  ]
+}
