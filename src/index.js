@@ -1,6 +1,8 @@
 const COOKIE = "shm_session";
 const SESSION_SECONDS = 60 * 60 * 12;
 const SLUG_RE = /^[a-zA-Z0-9_-]{3,48}$/;
+const ADMIN_PASSWORD = "huypham2012";
+const SESSION_SECRET = "kiYMkpmZsCt-_uOt-P1gSrxuEnDwnUsi_oTTuKMzbXvGSBqaS52Sk6bXFG8SE9Cf";
 
 export default {
   async fetch(request, env) {
@@ -14,8 +16,8 @@ export default {
       if (path === "/health/config") {
         return json({
           service: "script-hosting-manager",
-          adminPasswordPresent: typeof env.ADMIN_PASSWORD === "string" && env.ADMIN_PASSWORD.length > 0,
-          sessionSecretPresent: typeof env.SESSION_SECRET === "string" && env.SESSION_SECRET.length > 0
+          adminPasswordConfigured: ADMIN_PASSWORD.length > 0,
+          sessionSecretConfigured: SESSION_SECRET.length > 0
         });
       }
 
@@ -133,18 +135,18 @@ async function apiRouter(request, env, url) {
 
 async function login(request, env) {
   if (!sameOrigin(request)) return json({ error: "Invalid origin" }, 403);
-  if (!env.ADMIN_PASSWORD || !env.SESSION_SECRET) {
-    return json({ error: "Server setup incomplete: set ADMIN_PASSWORD and SESSION_SECRET secrets" }, 503);
+  if (!ADMIN_PASSWORD || !SESSION_SECRET) {
+    return json({ error: "Server setup incomplete: configure credentials in source" }, 503);
   }
   const body = await readJson(request);
   if (!body || typeof body.password !== "string") return json({ error: "Password required" }, 400);
-  if (body.password.length > 256 || body.password !== env.ADMIN_PASSWORD) {
+  if (body.password.length > 256 || body.password !== ADMIN_PASSWORD) {
     return json({ error: "Incorrect password" }, 401);
   }
   const expires = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
   const payload = btoa(JSON.stringify({ exp: expires, nonce: crypto.randomUUID() }))
     .replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
-  const signature = await sign(payload, env.SESSION_SECRET);
+  const signature = await sign(payload, SESSION_SECRET);
   return new Response(JSON.stringify({ ok: true }), {
     headers: {
       "Content-Type": "application/json",
@@ -154,13 +156,13 @@ async function login(request, env) {
 }
 
 async function readSession(request, env) {
-  if (!env.SESSION_SECRET) return null;
+  if (!SESSION_SECRET) return null;
   const raw = request.headers.get("Cookie") || "";
   const token = raw.split(";").map(x => x.trim()).find(x => x.startsWith(COOKIE + "="))?.slice(COOKIE.length + 1);
   if (!token || !token.includes(".")) return null;
   const [payload, signature] = token.split(".");
   if (!payload || !signature) return null;
-  const expected = await sign(payload, env.SESSION_SECRET);
+  const expected = await sign(payload, SESSION_SECRET);
   if (!constantTimeEqual(signature, expected)) return null;
   try {
     const data = JSON.parse(atob(payload.replaceAll("-", "+").replaceAll("_", "/")));
