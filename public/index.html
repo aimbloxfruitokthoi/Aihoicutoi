@@ -3,11 +3,14 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ScriptHost</title><link rel="stylesheet" href="/style.css">
 </head><body>
-<header><b>ScriptHost</b>
-<nav><button data-tab="library">Thư viện</button><button data-tab="editor">Soạn</button><button data-tab="hook">Webhook</button><button data-tab="help">Hướng dẫn</button><button data-tab="settings">Cài đặt</button></nav></header>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header><b class="logo">ScriptHost</b></header>
+<nav><i id="ink"></i><button data-tab="library">Thư viện</button><button data-tab="editor">Soạn</button><button data-tab="hook">Webhook</button><button data-tab="help">Hướng dẫn</button><button data-tab="settings">Cài đặt</button></nav>
 <main>
 <section id="library">
-  <h1>Thư viện</h1><p id="stats" class="muted"></p>
+  <h1>Kho script<br>của bạn</h1>
+  <div class="stats"><p><b id="total">0</b>script</p><p><b id="views">0</b>lượt tải</p></div>
+  <p id="error" role="alert" hidden></p>
   <input id="search" placeholder="Tìm script" aria-label="Tìm script">
   <div id="list"></div>
 </section>
@@ -16,7 +19,8 @@
   <form id="form">
     <label>Tên<input id="name" maxlength="100" required></label>
     <label>Ngôn ngữ<select id="language"><option>lua</option><option>javascript</option><option>python</option><option>html</option><option>css</option><option>json</option><option>txt</option></select></label>
-    <label>Source<textarea id="content" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" required></textarea></label>
+    <label class="file">Chọn file từ máy<input type="file" id="file" accept=".lua,.luau,.txt,.js,.py,.json,.html,.css"></label>
+    <label>Source <span id="size" class="muted">0 KB / 1 MB</span><div id="meter"><i></i></div><textarea wrap="off" id="content" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" required></textarea></label>
     <div class="row"><button class="primary">Lưu script</button><button type="button" id="cancel">Làm mới</button></div>
   </form>
 </section>
@@ -52,6 +56,8 @@
   <p class="muted">ID kho: <code id="ownerId"></code></p>
 </section>
 </main>
+<dialog id="sheet"><h2 id="sheetTitle"></h2><textarea id="sheetText" readonly rows="4"></textarea>
+  <div class="row"><button id="sheetCopy" class="primary">Sao chép loader</button><button id="sheetClose">Đóng</button></div></dialog>
 <div id="toast" role="status"></div>
 <script src="/app.js"></script>
 </body></html>
