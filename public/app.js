@@ -1,117 +1,91 @@
-const $ = (id) => document.getElementById(id);
-let scripts = [];
-let toastTimer;
+const $ = id => document.getElementById(id);
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, "0")).join("");
+let key, scripts = [], editing = "", timer;
+try { key = localStorage.getItem("shm_key") || newKey(); localStorage.setItem("shm_key", key); }
+catch { key = newKey(); setTimeout(() => toast("Trình duyệt không lưu được mã kho. Hãy sao chép mã ở Cài đặt."), 500); }
 
-async function api(path, options = {}) {
-  const response = await fetch(path, {
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-    ...options
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+function toast(text) { $("toast").textContent = text; clearTimeout(timer); timer = setTimeout(() => $("toast").textContent = "", 3500); }
+async function api(path, method = "GET", body) {
+  const res = await fetch("/api/" + path, { method, headers: { "Content-Type": "application/json", "X-Owner-Key": key }, body: body && JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Lỗi ${res.status}`);
   return data;
 }
-function toast(message) {
-  const el = $("toast"); el.textContent = message; el.classList.add("show");
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
+const run = fn => async e => { e?.preventDefault(); try { await fn(); } catch (err) { toast(err.message); } };
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); toast("Đã sao chép"); }
+  catch { prompt("Sao chép thủ công:", text); }
 }
-function showApp(authenticated) {
-  $("loginView").classList.toggle("hidden", authenticated);
-  $("appView").classList.toggle("hidden", !authenticated);
-  $("logoutBtn").classList.toggle("hidden", !authenticated);
-  if (authenticated) refresh();
+function tab(name) {
+  document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== name);
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
 }
-async function checkSession() {
-  try { const data = await api("/api/me"); showApp(data.authenticated); }
-  catch { showApp(false); }
-}
-async function refresh() {
-  try {
-    const [list, stats] = await Promise.all([api("/api/scripts"), api("/api/stats")]);
-    scripts = list.scripts || [];
-    $("totalScripts").textContent = stats.total;
-    $("totalViews").textContent = stats.views;
-    render();
-  } catch (e) { toast(e.message); }
-}
+function el(tag, text, cls) { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; }
+
 function render() {
-  const q = $("search").value.trim().toLowerCase();
-  const filtered = scripts.filter(s => (s.title + " " + s.slug + " " + s.language).toLowerCase().includes(q));
-  $("scriptList").innerHTML = "";
-  $("emptyState").classList.toggle("hidden", filtered.length !== 0);
-  if (!filtered.length) return;
-  for (const s of filtered) {
-    const row = document.createElement("article"); row.className = "script-row glass";
-    const info = document.createElement("div");
-    const name = document.createElement("div"); name.className = "script-name"; name.textContent = s.title;
-    const meta = document.createElement("div"); meta.className = "script-meta";
-    meta.innerHTML = `<span class="tag">${escapeHtml(s.language)}</span> /s/${escapeHtml(s.slug)} · ${Number(s.views)} lượt mở`;
-    info.append(name, meta);
-    const actions = document.createElement("div"); actions.className = "row-actions";
-    actions.append(
-      makeButton("Tạo link loadstring", "primary small-btn", () => createPrivateLink(s)),
-      makeButton("Sửa", "secondary small-btn", () => editScript(s.id)),
-      makeButton("Xóa", "secondary small-btn", () => deleteScript(s.id))
-    );
-    row.append(info, actions); $("scriptList").append(row);
-  }
+  const q = $("search").value.toLowerCase();
+  $("stats").textContent = `${scripts.length} script, ${scripts.reduce((n, s) => n + s.views, 0)} lượt tải`;
+  const rows = scripts.filter(s => s.title.toLowerCase().includes(q)).map(s => {
+    const card = el("article", ""), actions = el("div", "", "row");
+    const link = async (rotate = false) => {
+      s.access_token = (await api(`scripts/${s.id}/link`, "POST", { rotate })).token;
+      return `${location.origin}/p/${s.access_token}`;
+    };
+    const button = (text, fn, cls) => { const b = el("button", text, cls); b.onclick = run(fn); actions.append(b); };
+    button("Lấy loader", async () => copy(`loadstring(game:HttpGet(${JSON.stringify(await link())}))()`), "primary");
+    button("Kiểm tra", async () => {
+      const res = await fetch(await link(), { method: "HEAD" });
+      toast(res.ok ? "Link tải được" : `Link lỗi ${res.status}`);
+    });
+    button("Sửa", async () => open((await api(`scripts/${s.id}`)).script));
+    button("Đổi link", async () => {
+      if (confirm("Loader cũ sẽ ngừng chạy. Đổi link?")) copy(`loadstring(game:HttpGet(${JSON.stringify(await link(true))}))()`);
+    });
+    button("Xóa", async () => {
+      if (!confirm(`Xóa "${s.title}"?`)) return;
+      await api(`scripts/${s.id}`, "DELETE");
+      if (editing === s.id) open();
+      tab("library"); await refresh();
+    });
+    card.append(el("b", s.title), el("div", `${s.language}, ${s.views} lượt tải`, "muted"), actions);
+    return card;
+  });
+  $("list").replaceChildren(...(rows.length ? rows : [el("p", scripts.length ? "Không tìm thấy script." : "Chưa có script. Mở tab Soạn để tạo.")]));
 }
-function escapeHtml(v) { return String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-function makeButton(text, cls, handler) { const b = document.createElement("button"); b.textContent = text; b.className = cls; b.type = "button"; b.addEventListener("click", handler); return b; }
+async function refresh() { scripts = (await api("scripts")).scripts; render(); }
+function open(script) {
+  $("form").reset(); editing = script?.id || "";
+  if (script) { $("name").value = script.title; $("language").value = script.language; $("content").value = script.content; }
+  $("editorTitle").textContent = script ? "Sửa script" : "Script mới";
+  tab("editor");
+}
 
-$("loginForm").addEventListener("submit", async e => {
-  e.preventDefault(); $("loginError").textContent = "";
-  try { await api("/api/login", { method: "POST", body: JSON.stringify({ password: $("password").value }) }); $("password").value = ""; showApp(true); }
-  catch (err) { $("loginError").textContent = err.message; }
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => tab(b.dataset.tab));
+$("search").oninput = render;
+$("cancel").onclick = () => open();
+$("form").onsubmit = run(async () => {
+  await api(editing ? `scripts/${editing}` : "scripts", editing ? "PUT" : "POST", { title: $("name").value, language: $("language").value, content: $("content").value });
+  open(); tab("library"); await refresh(); toast("Đã lưu script");
 });
-$("logoutBtn").addEventListener("click", async () => { await api("/api/logout", { method: "POST", body: "{}" }); showApp(false); toast("Đã đăng xuất"); });
-$("search").addEventListener("input", render);
-$("newBtn").addEventListener("click", () => openEditor());
-$("emptyNewBtn").addEventListener("click", () => openEditor());
+const boxes = [...document.querySelectorAll("[name=ev]")];
+$("hookForm").onsubmit = run(async () => {
+  await api("webhook", "PUT", { url: $("hookUrl").value.trim(), events: boxes.filter(b => b.checked).map(b => b.value) });
+  toast("Đã lưu webhook");
+});
+$("hookTest").onclick = run(async () => { await api("webhook/test", "POST"); toast("Đã gửi thử"); });
+$("copyKey").onclick = () => copy(key);
+$("useKey").onclick = run(async () => {
+  const value = $("importKey").value.trim();
+  if (!/^[a-f0-9]{64}$/.test(value)) throw new Error("Mã kho phải gồm 64 ký tự");
+  if (!confirm("Đã sao lưu mã hiện tại chưa? Chuyển sang kho khác?")) return;
+  localStorage.setItem("shm_key", value); location.reload();
+});
 
-function openEditor(script) {
-  $("scriptForm").reset(); $("scriptId").value = ""; $("editorError").textContent = "";
-  $("editorTitle").textContent = script ? "Chỉnh sửa script" : "Thêm script mới";
-  if (script) { $("scriptId").value = script.id; $("scriptName").value = script.title; $("scriptLanguage").value = script.language; $("scriptContent").value = script.content; }
-  $("editorModal").classList.remove("hidden");
-}
-async function editScript(id) {
-  try { const data = await api(`/api/scripts/${id}`); openEditor(data.script); }
-  catch (e) { toast(e.message); }
-}
-$("scriptForm").addEventListener("submit", async e => {
-  e.preventDefault(); $("editorError").textContent = "";
-  const id = $("scriptId").value;
-  const body = { title: $("scriptName").value, language: $("scriptLanguage").value, content: $("scriptContent").value };
-  try {
-    await api(id ? `/api/scripts/${id}` : "/api/scripts", { method: id ? "PUT" : "POST", body: JSON.stringify(body) });
-    $("editorModal").classList.add("hidden"); await refresh(); toast(id ? "Đã cập nhật source" : "Đã tạo script");
-  } catch (err) { $("editorError").textContent = err.message; }
-});
-async function deleteScript(id) {
-  const script = scripts.find(s => s.id === id);
-  if (!script || !confirm(`Xóa "${script.title}"? Link chia sẻ sẽ ngừng hoạt động.`)) return;
-  try { await api(`/api/scripts/${id}`, { method: "DELETE" }); await refresh(); toast("Đã xóa script"); }
-  catch (e) { toast(e.message); }
-}
-async function createPrivateLink(s) {
-  if (!confirm(`Tạo hoặc đổi link truy cập riêng cho "${s.title}"? Link cũ sẽ bị thu hồi.`)) return;
-  try {
-    const data = await api(`/api/scripts/${s.id}/token`, { method: "POST", body: "{}" });
-    $("shareName").textContent = s.title;
-    $("shortUrl").value = data.raw_url;
-    $("rawUrl").value = data.loader;
-    $("shareModal").classList.remove("hidden");
-    toast("Đã tạo link loadstring riêng");
-  } catch (e) { toast(e.message); }
-}
-document.addEventListener("click", async e => {
-  if (e.target.dataset.close) { e.target.closest(".modal").classList.add("hidden"); }
-  if (e.target.dataset.copy) {
-    const input = $(e.target.dataset.copy);
-    try { await navigator.clipboard.writeText(input.value); toast("Đã copy link"); }
-    catch { input.select(); document.execCommand("copy"); toast("Đã copy link"); }
-  }
-});
-checkSession();
+tab("library");
+run(async () => {
+  await refresh();
+  $("ownerId").textContent = (await api("me")).owner;
+  const hook = await api("webhook");
+  $("hookUrl").value = hook.url;
+  boxes.forEach(b => b.checked = hook.events.includes(b.value));
+})();
