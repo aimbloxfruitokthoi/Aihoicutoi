@@ -1,7 +1,8 @@
 const EVENTS = ["create", "update", "delete", "load"];
 const WEBHOOK_RE = /^https:\/\/(discord\.com|discordapp\.com|ptb\.discord\.com|canary\.discord\.com)\/api\/webhooks\/\d+\/[\w-]+$/;
 const MAX_SCRIPTS = 100;
-const MAX_BYTES = 1024 * 1024; // D1 cho tối đa 2 MB mỗi dòng
+const MAX_BYTES = 2 * 1024 * 1024;
+const PART = 500000; // ký tự mỗi phần: D1 chỉ cho 2.000.000 byte mỗi dòng nên phải chia nhỏ
 
 export default {
   async fetch(request, env, ctx) {
@@ -9,10 +10,13 @@ export default {
     const path = url.pathname;
 
     try {
-      if ((path.startsWith("/api/") || path.startsWith("/p/")) && !env.DB) return json({ error: "Worker chưa gắn D1 với tên DB" }, 503);
-      if (path.startsWith("/api/") || path.startsWith("/p/")) await ensureSchema(env.DB);
+      const needsDb = path.startsWith("/api/") || path.startsWith("/p/") || path.startsWith("/k/");
+      if (needsDb && !env.DB) return json({ error: "Worker chưa gắn D1 với tên DB" }, 503);
+      if (needsDb) await ensureSchema(env.DB);
+      if (path.startsWith("/api/public/")) return await publicApiRouter(request, env, ctx, url);
       if (path.startsWith("/api/")) return await apiRouter(request, env, ctx, url);
       if (path.startsWith("/p/")) return await privateScript(request, env, ctx, path.slice(3));
+      if (path.startsWith("/k/")) return await publicKeyPage(request, env, path.slice(3));
       if (path === "/health") return json({ ok: true, service: "script-hosting-manager" });
 
       return env.ASSETS.fetch(request);
@@ -58,7 +62,7 @@ async function apiRouter(request, env, ctx, url) {
   }
 
   if (path === "/api/scripts" && method === "GET") {
-    const result = await db.prepare("SELECT id, slug, title, language, views, access_token, created_at, updated_at FROM scripts WHERE owner = ? ORDER BY created_at DESC").bind(owner).all();
+    const result = await db.prepare("SELECT id, slug, title, language, views, access_token, require_key, created_at, updated_at FROM scripts WHERE owner = ? ORDER BY created_at DESC").bind(owner).all();
     return json({ scripts: result.results || [] });
   }
 
@@ -68,18 +72,51 @@ async function apiRouter(request, env, ctx, url) {
     const count = await db.prepare("SELECT COUNT(*) AS n FROM scripts WHERE owner = ?").bind(owner).first();
     if (count.n >= MAX_SCRIPTS) return json({ error: `Mỗi kho tối đa ${MAX_SCRIPTS} script` }, 429);
     const id = crypto.randomUUID();
-    await db.prepare("INSERT INTO scripts (id, slug, title, language, content, access_token, views, created_at, updated_at, owner) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)")
-      .bind(id, await uniqueSlug(db), input.title, input.language, input.content, randomToken(), now, now, owner).run();
+    const parts = split(input.content);
+    await db.batch([
+      db.prepare("INSERT INTO scripts (id, slug, title, language, content, access_token, views, created_at, updated_at, owner) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)")
+        .bind(id, await uniqueSlug(db), input.title, input.language, parts[0], randomToken(), now, now, owner),
+      ...saveRest(db, id, parts)
+    ]);
     notify(env, ctx, owner, "create", `🆕 Đã tạo script: ${input.title}`);
     return json({ ok: true, id }, 201);
   }
 
-  const match = path.match(/^\/api\/scripts\/([a-f0-9-]+)(\/link)?$/i);
-  if (!match) return json({ error: "Not found" }, 404);
-  const row = await db.prepare("SELECT id, title, language, content, access_token FROM scripts WHERE id = ? AND owner = ?").bind(match[1], owner).first();
+  const match = path.match(/^\/api\/scripts\/([a-f0-9-]+)(\/link|\/keys|\/require-key)?$/i);
+  const keyMatch = !match && path.match(/^\/api\/scripts\/([a-f0-9-]+)\/keys\/([a-f0-9-]+)$/i);
+  if (!match && !keyMatch) return json({ error: "Not found" }, 404);
+  const scriptId = (match || keyMatch)[1];
+  const row = await db.prepare("SELECT id, slug, title, language, content, access_token, require_key FROM scripts WHERE id = ? AND owner = ?").bind(scriptId, owner).first();
   if (!row) return json({ error: "Không tìm thấy script" }, 404);
 
-  if (match[2] && method === "POST") {
+  if (keyMatch && method === "DELETE") {
+    await db.prepare("DELETE FROM keys WHERE id = ? AND script_id = ?").bind(keyMatch[2], row.id).run();
+    return json({ ok: true });
+  }
+
+  if (match[2] === "/keys" && method === "GET") {
+    const result = await db.prepare("SELECT id, value, note, max_uses, uses, expires_at, revoked, created_at FROM keys WHERE script_id = ? ORDER BY created_at DESC").bind(row.id).all();
+    return json({ keys: result.results || [] });
+  }
+  if (match[2] === "/keys" && method === "POST") {
+    const body = await readJson(request);
+    const days = Math.max(0, Math.min(3650, Number(body?.days) || 0)); // 0 = không hết hạn
+    const maxUses = Math.max(0, Math.min(100000, Number(body?.max_uses) || 0)); // 0 = không giới hạn
+    const note = cleanText(body?.note, 80);
+    const id = crypto.randomUUID(), value = keyValue();
+    const expiresAt = days ? new Date(Date.now() + days * 86400000).toISOString() : null;
+    await db.prepare("INSERT INTO keys (id, script_id, value, note, max_uses, uses, expires_at, revoked, created_at) VALUES (?, ?, ?, ?, ?, 0, ?, 0, ?)")
+      .bind(id, row.id, value, note, maxUses, expiresAt, now).run();
+    return json({ id, value, expires_at: expiresAt, max_uses: maxUses }, 201);
+  }
+  if (match[2] === "/require-key" && method === "POST") {
+    const body = await readJson(request);
+    const enabled = body?.enabled === true ? 1 : 0;
+    await db.prepare("UPDATE scripts SET require_key = ?, updated_at = ? WHERE id = ?").bind(enabled, now, row.id).run();
+    return json({ ok: true, require_key: !!enabled, slug: row.slug });
+  }
+
+  if (match[2] === "/link" && method === "POST") {
     const body = await readJson(request);
     let token = row.access_token;
     // Chỉ đổi token khi người dùng yêu cầu, để loader đang dùng trong game không bị hỏng.
@@ -90,21 +127,48 @@ async function apiRouter(request, env, ctx, url) {
     }
     return json({ token });
   }
-  if (method === "GET") return json({ script: row });
+  if (match[2]) return json({ error: "Method not allowed" }, 405);
+  if (method === "GET") return json({ script: { ...row, content: await fullContent(db, row) } });
   if (method === "PUT") {
     const input = await readScript(request);
     if (input.error) return json({ error: input.error }, 400);
-    await db.prepare("UPDATE scripts SET title = ?, language = ?, content = ?, updated_at = ? WHERE id = ?")
-      .bind(input.title, input.language, input.content, now, row.id).run();
+    const parts = split(input.content);
+    await db.batch([
+      db.prepare("UPDATE scripts SET title = ?, language = ?, content = ?, updated_at = ? WHERE id = ?")
+        .bind(input.title, input.language, parts[0], now, row.id),
+      db.prepare("DELETE FROM script_parts WHERE script_id = ?").bind(row.id),
+      ...saveRest(db, row.id, parts)
+    ]);
     notify(env, ctx, owner, "update", `✏️ Đã cập nhật: ${input.title}`);
     return json({ ok: true });
   }
   if (method === "DELETE") {
-    await db.prepare("DELETE FROM scripts WHERE id = ?").bind(row.id).run();
+    await db.batch([
+      db.prepare("DELETE FROM script_parts WHERE script_id = ?").bind(row.id),
+      db.prepare("DELETE FROM scripts WHERE id = ?").bind(row.id)
+    ]);
     notify(env, ctx, owner, "delete", `🗑️ Đã xóa: ${row.title}`);
     return json({ ok: true });
   }
   return json({ error: "Method not allowed" }, 405);
+}
+
+function split(text) {
+  const parts = [];
+  for (let i = 0; i < text.length;) {
+    let end = Math.min(i + PART, text.length);
+    const c = text.charCodeAt(end - 1);
+    if (end < text.length && c >= 0xd800 && c <= 0xdbff) end--; // không cắt đôi emoji
+    parts.push(text.slice(i, end)); i = end;
+  }
+  return parts;
+}
+function saveRest(db, id, parts) {
+  return parts.slice(1).map((part, i) => db.prepare("INSERT INTO script_parts (script_id, n, content) VALUES (?, ?, ?)").bind(id, i + 1, part));
+}
+async function fullContent(db, row) {
+  const rest = await db.prepare("SELECT content FROM script_parts WHERE script_id = ? ORDER BY n").bind(row.id).all();
+  return row.content + rest.results.map(p => p.content).join("");
 }
 
 async function readScript(request) {
@@ -113,7 +177,7 @@ async function readScript(request) {
   const language = cleanText(body?.language || "lua", 24).toLowerCase();
   const content = typeof body?.content === "string" ? body.content.replace(/^\uFEFF/, "") : "";
   if (!title || !content.trim()) return { error: "Cần nhập tên và source" };
-  if (new TextEncoder().encode(content).length > MAX_BYTES) return { error: "Source quá lớn (tối đa 1 MB)" };
+  if (new TextEncoder().encode(content).length > MAX_BYTES) return { error: "Source quá lớn (tối đa 2 MB)" };
   return { title, language, content };
 }
 
@@ -139,10 +203,14 @@ function ensureSchema(db) {
   return ready ||= (async () => {
     await db.prepare("CREATE TABLE IF NOT EXISTS scripts (id TEXT PRIMARY KEY, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL, language TEXT NOT NULL DEFAULT 'lua', content TEXT NOT NULL, access_token TEXT, views INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
     const cols = (await db.prepare("PRAGMA table_info(scripts)").all()).results.map(c => c.name);
-    for (const [name, type] of [["access_token", "TEXT"], ["owner", "TEXT"], ["last_ping", "INTEGER NOT NULL DEFAULT 0"]]) {
+    for (const [name, type] of [["access_token", "TEXT"], ["owner", "TEXT"], ["last_ping", "INTEGER NOT NULL DEFAULT 0"], ["require_key", "INTEGER NOT NULL DEFAULT 0"]]) {
       if (!cols.includes(name)) await db.prepare(`ALTER TABLE scripts ADD COLUMN ${name} ${type}`).run();
     }
+    await db.prepare("CREATE TABLE IF NOT EXISTS script_parts (script_id TEXT NOT NULL, n INTEGER NOT NULL, content TEXT NOT NULL, PRIMARY KEY (script_id, n))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS webhooks (owner TEXT PRIMARY KEY, url TEXT NOT NULL, events TEXT NOT NULL)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS keys (id TEXT PRIMARY KEY, script_id TEXT NOT NULL, value TEXT NOT NULL UNIQUE, note TEXT, visitor TEXT, max_uses INTEGER NOT NULL DEFAULT 0, uses INTEGER NOT NULL DEFAULT 0, expires_at TEXT, revoked INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)").run();
+    await db.prepare("CREATE INDEX IF NOT EXISTS idx_keys_script ON keys(script_id)").run();
+    await db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_keys_visitor ON keys(script_id, visitor)").run();
   })().catch(e => { ready = null; throw e; });
 }
 
@@ -155,9 +223,16 @@ async function privateScript(request, env, ctx, token) {
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
   if (!/^[A-Za-z0-9_-]{40,100}$/.test(token)) return new Response("Not found", { status: 404 });
   const row = await env.DB.prepare(
-    "SELECT id, slug, content, title, language, owner FROM scripts WHERE access_token = ?"
+    "SELECT id, slug, content, title, language, owner, require_key FROM scripts WHERE access_token = ?"
   ).bind(token).first();
   if (!row) return new Response("Invalid or revoked link", { status: 404 });
+
+  if (row.require_key) {
+    const supplied = new URL(request.url).searchParams.get("key") || "";
+    const check = await checkKey(env.DB, row.id, supplied);
+    if (!check.ok) return new Response(check.reason + `\nLấy key tại: ${new URL(request.url).origin}/k/${row.slug}`, { status: 401 });
+  }
+
   if (request.method === "GET") {
     await env.DB.prepare("UPDATE scripts SET views = views + 1 WHERE id = ?").bind(row.id).run();
     // Báo tối đa 1 lần/phút cho mỗi script để không spam Discord.
@@ -165,7 +240,11 @@ async function privateScript(request, env, ctx, token) {
     const ping = await env.DB.prepare("UPDATE scripts SET last_ping = ? WHERE id = ? AND last_ping < ?").bind(t, row.id, t - 60).run();
     if (ping.meta.changes) notify(env, ctx, row.owner, "load", `▶️ Script vừa được tải: ${row.title}`);
   }
-  return new Response(request.method === "HEAD" ? null : row.content, {
+  let body = request.method === "HEAD" ? null : await fullContent(env.DB, row);
+  // Mỗi lượt tải đều được bọc lại khác nhau (biến/khoá đổi ngẫu nhiên) nên ai lấy response
+  // cũng chỉ thấy khối mã hoá, không thấy source gốc; khi chạy trong game thì vẫn giải mã và chạy bình thường.
+  if (body && row.language === "lua") body = wrapLua(body);
+  return new Response(body, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "X-Content-Type-Options": "nosniff",
@@ -173,6 +252,157 @@ async function privateScript(request, env, ctx, token) {
       "Content-Disposition": `inline; filename="${safeFilename(row.title)}.${extension(row.language)}"`
     }
   });
+}
+
+// ---- Hệ thống key ----
+
+function keyValue() {
+  // Dạng XXXX-XXXX-XXXX-XXXX cho dễ đọc/dễ dán.
+  const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const chars = Array.from(bytes, b => alphabet[b % alphabet.length]);
+  return [0, 4, 8, 12].map(i => chars.slice(i, i + 4).join("")).join("-");
+}
+
+async function checkKey(db, scriptId, value) {
+  value = cleanText(value, 40).toUpperCase();
+  if (!value) return { ok: false, reason: "Thiếu key." };
+  const row = await db.prepare("SELECT id, uses, max_uses, expires_at, revoked FROM keys WHERE script_id = ? AND value = ?").bind(scriptId, value).first();
+  if (!row) return { ok: false, reason: "Key không hợp lệ." };
+  if (row.revoked) return { ok: false, reason: "Key đã bị thu hồi." };
+  if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) return { ok: false, reason: "Key đã hết hạn." };
+  if (row.max_uses && row.uses >= row.max_uses) return { ok: false, reason: "Key đã dùng hết lượt." };
+  await db.prepare("UPDATE keys SET uses = uses + 1 WHERE id = ?").bind(row.id).run();
+  return { ok: true };
+}
+
+const SELF_SERVE_DAYS = 7;
+
+async function publicApiRouter(request, env, ctx, url) {
+  const m = url.pathname.match(/^\/api\/public\/([a-z0-9]{1,16})\/key$/i);
+  if (!m || request.method !== "POST") return json({ error: "Not found" }, 404);
+  const db = env.DB;
+  const script = await db.prepare("SELECT id, title, require_key FROM scripts WHERE slug = ?").bind(m[1]).first();
+  if (!script) return json({ error: "Không tìm thấy script" }, 404);
+  if (!script.require_key) return json({ error: "Script này không bật hệ thống key" }, 400);
+  const body = await readJson(request);
+  const visitor = cleanText(body?.visitor, 64);
+  if (!/^[a-f0-9]{32,64}$/.test(visitor)) return json({ error: "Thiếu mã trình duyệt" }, 400);
+
+  const existing = await db.prepare("SELECT value, expires_at, revoked FROM keys WHERE script_id = ? AND visitor = ?").bind(script.id, visitor).first();
+  if (existing && !existing.revoked && (!existing.expires_at || new Date(existing.expires_at).getTime() > Date.now())) {
+    return json({ value: existing.value, expires_at: existing.expires_at });
+  }
+  const value = keyValue(), expiresAt = new Date(Date.now() + SELF_SERVE_DAYS * 86400000).toISOString(), now = new Date().toISOString();
+  await db.prepare(
+    "INSERT INTO keys (id, script_id, value, note, visitor, max_uses, uses, expires_at, revoked, created_at) VALUES (?, ?, ?, 'Tự tạo trên web', ?, 0, 0, ?, 0, ?) " +
+    "ON CONFLICT(script_id, visitor) DO UPDATE SET value = excluded.value, expires_at = excluded.expires_at, revoked = 0, uses = 0"
+  ).bind(crypto.randomUUID(), script.id, value, visitor, expiresAt, now).run();
+  return json({ value, expires_at: expiresAt });
+}
+
+async function publicKeyPage(request, env, slug) {
+  if (!/^[a-z0-9]{1,16}$/i.test(slug)) return new Response("Not found", { status: 404 });
+  const script = await env.DB.prepare("SELECT title, require_key FROM scripts WHERE slug = ?").bind(slug).first();
+  if (!script || !script.require_key) return new Response("Không tìm thấy trang lấy key", { status: 404 });
+  return new Response(keyPageHtml(script.title, slug), { headers: { "Content-Type": "text/html; charset=utf-8" } });
+}
+
+function keyPageHtml(title, slug) {
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lấy key — ${esc(title)}</title>
+<style>
+:root{color-scheme:dark light;--bg:#0b0820;--text:#f3f1ff;--muted:#aaa3cf;--mint:#6ff7d0;--violet:#a78bfa;--card:#171236}
+@media(prefers-color-scheme:light){:root{--bg:#f3f1ff;--text:#171236;--muted:#55517a;--card:#fff}}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,sans-serif;padding:20px}
+main{max-width:420px;width:100%;background:var(--card);border-radius:20px;padding:26px;border:1px solid #ffffff22}
+h1{font-size:20px;margin:0 0 6px}p{color:var(--muted);margin:0 0 18px}
+button{width:100%;padding:14px;border-radius:14px;border:0;font:inherit;font-weight:700;background:linear-gradient(110deg,var(--mint),var(--violet));color:#120c2e;cursor:pointer}
+code{display:block;margin-top:16px;padding:14px;border-radius:12px;background:#00000030;word-break:break-all;font:16px/1.4 ui-monospace,monospace;color:var(--mint)}
+small{display:block;margin-top:10px;color:var(--muted)}
+</style></head><body><main>
+<h1>${esc(title)}</h1>
+<p>Bấm nút bên dưới để lấy key dùng cho script này. Mỗi trình duyệt chỉ nhận một key, hết hạn thì bấm lấy lại.</p>
+<button id="go">Lấy key</button>
+<code id="out" hidden></code><small id="meta"></small>
+<script>
+const idKey="shm_visitor";
+let v;try{v=localStorage.getItem(idKey)}catch{}
+if(!v){v=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,"0")).join("");try{localStorage.setItem(idKey,v)}catch{}}
+document.getElementById("go").onclick=async e=>{
+  e.target.disabled=true;e.target.textContent="Đang lấy key…";
+  try{
+    const res=await fetch("/api/public/${slug}/key",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitor:v})});
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error||"Lỗi");
+    document.getElementById("out").hidden=false;
+    document.getElementById("out").textContent=data.value;
+    document.getElementById("meta").textContent=data.expires_at?("Hết hạn: "+new Date(data.expires_at).toLocaleString()):"Không hết hạn";
+  }catch(err){alert(err.message)}
+  finally{e.target.disabled=false;e.target.textContent="Lấy key"}
+};
+</script>
+</main></body></html>`;
+}
+
+// ---- Obfuscate: bọc source Lua thành khối mã hoá + đoạn giải mã, đổi ngẫu nhiên mỗi lần tải ----
+
+function randName(rng) {
+  const letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_";
+  let s = letters[rng() % letters.length];
+  for (let i = 0; i < 7 + (rng() % 5); i++) s += letters[rng() % letters.length];
+  return s;
+}
+
+function wrapLua(source) {
+  // RNG nhỏ chỉ để trộn tên biến/khoá cho mỗi lần tải, không phải mật mã bảo mật.
+  let seed = Array.from(crypto.getRandomValues(new Uint32Array(1)))[0] >>> 0;
+  const rng = () => (seed = (seed * 1103515245 + 12345) >>> 0);
+  const names = new Set(), take = () => { let n; do n = randName(rng); while (names.has(n)); names.add(n); return n; };
+  const xorKey = 1 + (rng() % 250);
+  const bytes = new TextEncoder().encode(source);
+  const xored = new Uint8Array(bytes.length);
+  for (let i = 0; i < bytes.length; i++) xored[i] = bytes[i] ^ xorKey;
+  const payload = base64Encode(xored);
+
+  const [vData, vKey, fB64, pB64, fXor, pXor1, pXor2, vOut] = [take(), take(), take(), take(), take(), take(), take(), take()];
+  return `local ${vData}="${payload}"\nlocal ${vKey}=${xorKey}\n` +
+    `local ${fB64}=function(${pB64})\n` +
+    `  local a="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"\n` +
+    `  ${pB64}=${pB64}:gsub('[^'..a..'=]','')\n` +
+    `  return (${pB64}:gsub('.',function(x)\n` +
+    `    if x=='=' then return '' end\n` +
+    `    local r,f='',(a:find(x,1,true)-1)\n` +
+    `    for i=6,1,-1 do r=r..(f%2^i-f%2^(i-1)>0 and '1' or '0') end\n` +
+    `    return r\n` +
+    `  end):gsub('%d%d%d?%d?%d?%d?%d?%d?',function(x)\n` +
+    `    if #x~=8 then return '' end\n` +
+    `    local c=0\n` +
+    `    for i=1,8 do c=c+(x:sub(i,i)=='1' and 2^(8-i) or 0) end\n` +
+    `    return string.char(c)\n` +
+    `  end))\n` +
+    `end\n` +
+    `local ${fXor}=function(${pXor1},${pXor2})\n` +
+    `  local t={}\n` +
+    `  for i=1,#${pXor1} do t[i]=string.char(bit32.bxor(string.byte(${pXor1},i),${pXor2})) end\n` +
+    `  return table.concat(t)\n` +
+    `end\n` +
+    `local ${vOut}=${fXor}(${fB64}(${vData}),${vKey})\n` +
+    `loadstring(${vOut})()\n`;
+}
+
+function base64Encode(bytes) {
+  const a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b0 = bytes[i], b1 = bytes[i + 1], b2 = bytes[i + 2];
+    out += a[b0 >> 2];
+    out += a[((b0 & 3) << 4) | (b1 === undefined ? 0 : b1 >> 4)];
+    out += b1 === undefined ? "=" : a[((b1 & 15) << 2) | (b2 === undefined ? 0 : b2 >> 6)];
+    out += b2 === undefined ? "=" : a[b2 & 63];
+  }
+  return out;
 }
 
 
