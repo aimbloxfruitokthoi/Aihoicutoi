@@ -11,6 +11,13 @@ export default {
       if (path.startsWith("/api/")) return await apiRouter(request, env, url);
       if (path.startsWith("/p/")) return await privateScript(request, env, path.slice(3));
       if (path === "/health") return json({ ok: true, service: "script-hosting-manager" });
+      if (path === "/health/config") {
+        return json({
+          service: "script-hosting-manager",
+          adminPasswordPresent: typeof env.ADMIN_PASSWORD === "string" && env.ADMIN_PASSWORD.length > 0,
+          sessionSecretPresent: typeof env.SESSION_SECRET === "string" && env.SESSION_SECRET.length > 0
+        });
+      }
 
       return env.ASSETS.fetch(request);
     } catch (error) {
