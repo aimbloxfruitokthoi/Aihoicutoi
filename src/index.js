@@ -1,6 +1,7 @@
 const EVENTS = ["create", "update", "delete", "load"];
 const WEBHOOK_RE = /^https:\/\/(discord\.com|discordapp\.com|ptb\.discord\.com|canary\.discord\.com)\/api\/webhooks\/\d+\/[\w-]+$/;
 const MAX_SCRIPTS = 100;
+const MAX_BYTES = 1024 * 1024; // D1 cho tối đa 2 MB mỗi dòng
 
 export default {
   async fetch(request, env, ctx) {
@@ -8,6 +9,7 @@ export default {
     const path = url.pathname;
 
     try {
+      if ((path.startsWith("/api/") || path.startsWith("/p/")) && !env.DB) return json({ error: "Worker chưa gắn D1 với tên DB" }, 503);
       if (path.startsWith("/api/") || path.startsWith("/p/")) await ensureSchema(env.DB);
       if (path.startsWith("/api/")) return await apiRouter(request, env, ctx, url);
       if (path.startsWith("/p/")) return await privateScript(request, env, ctx, path.slice(3));
@@ -111,7 +113,7 @@ async function readScript(request) {
   const language = cleanText(body?.language || "lua", 24).toLowerCase();
   const content = typeof body?.content === "string" ? body.content.replace(/^\uFEFF/, "") : "";
   if (!title || !content.trim()) return { error: "Cần nhập tên và source" };
-  if (new TextEncoder().encode(content).length > 500000) return { error: "Source quá lớn (tối đa 500 KB)" };
+  if (new TextEncoder().encode(content).length > MAX_BYTES) return { error: "Source quá lớn (tối đa 1 MB)" };
   return { title, language, content };
 }
 
