@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ScriptHost</title><link rel="stylesheet" href="/style.css">
+</head><body>
+<header><b>ScriptHost</b>
+<nav><button data-tab="library">Thư viện</button><button data-tab="editor">Soạn</button><button data-tab="hook">Webhook</button><button data-tab="help">Hướng dẫn</button><button data-tab="settings">Cài đặt</button></nav></header>
+<main>
+<section id="library">
+  <h1>Thư viện</h1><p id="stats" class="muted"></p>
+  <input id="search" placeholder="Tìm script" aria-label="Tìm script">
+  <div id="list"></div>
+</section>
+<section id="editor" hidden>
+  <h1 id="editorTitle">Script mới</h1>
+  <form id="form">
+    <label>Tên<input id="name" maxlength="100" required></label>
+    <label>Ngôn ngữ<select id="language"><option>lua</option><option>javascript</option><option>python</option><option>html</option><option>css</option><option>json</option><option>txt</option></select></label>
+    <label>Source<textarea id="content" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" required></textarea></label>
+    <div class="row"><button class="primary">Lưu script</button><button type="button" id="cancel">Làm mới</button></div>
+  </form>
+</section>
+<section id="hook" hidden>
+  <h1>Webhook Discord</h1>
+  <form id="hookForm">
+    <label>Link webhook (để trống rồi lưu để tắt)<input id="hookUrl" type="url" placeholder="https://discord.com/api/webhooks/…"></label>
+    <fieldset><legend>Gửi thông báo khi</legend>
+      <label><input type="checkbox" name="ev" value="create">Tạo script</label>
+      <label><input type="checkbox" name="ev" value="update">Sửa hoặc đổi link</label>
+      <label><input type="checkbox" name="ev" value="delete">Xóa script</label>
+      <label><input type="checkbox" name="ev" value="load">Script được tải (tối đa 1 lần/phút)</label>
+    </fieldset>
+    <div class="row"><button class="primary">Lưu webhook</button><button type="button" id="hookTest">Gửi thử</button></div>
+  </form>
+</section>
+<section id="help" hidden>
+  <h1>Script không chạy?</h1>
+  <ol>
+    <li>Ở Thư viện, bấm “Lấy loader” và dán đúng nguyên dòng đó.</li>
+    <li>Bấm “Kiểm tra” để chắc link còn tải được.</li>
+    <li>Link <code>/s/…</code> hoặc <code>/go/…</code> không tồn tại. Chỉ dùng link <code>/p/…</code>.</li>
+    <li>Nếu link tải được mà game vẫn lỗi, xem bảng console: thường là lỗi cú pháp Lua hoặc dấu nháy cong “ ” do bàn phím điện thoại.</li>
+    <li>Trong Roblox Studio, <code>loadstring</code> chỉ chạy ở server khi bật LoadStringEnabled.</li>
+  </ol>
+</section>
+<section id="settings" hidden>
+  <h1>Kho của bạn</h1>
+  <p>Không cần đăng nhập. Mã kho được lưu trong trình duyệt này. Ai có mã sẽ sửa được script của bạn, mất mã là mất quyền sửa.</p>
+  <div class="row"><button id="copyKey" class="primary">Sao chép mã kho</button></div>
+  <label>Khôi phục kho khác<input id="importKey" placeholder="Dán mã 64 ký tự" autocomplete="off"></label>
+  <div class="row"><button id="useKey">Dùng mã này</button></div>
+  <p class="muted">ID kho: <code id="ownerId"></code></p>
+</section>
+</main>
+<div id="toast" role="status"></div>
+<script src="/app.js"></script>
+</body></html>
