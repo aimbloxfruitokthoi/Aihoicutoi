@@ -62,8 +62,69 @@ async function apiRouter(request, env, ctx, url) {
     return (await send(row.url, "✅ Webhook đã hoạt động")) ? json({ ok: true }) : json({ error: "Discord từ chối webhook này" }, 502);
   }
 
+  // Đa kênh: mỗi kênh Discord riêng, tự chọn nhận sự kiện nào — không đụng tới kênh ở tab Webhook Discord cũ.
+  if (path === "/api/webhooks" && method === "GET") {
+    const result = await db.prepare("SELECT id, url, events, created_at FROM webhook_channels WHERE owner = ? ORDER BY created_at DESC").bind(owner).all();
+    return json({ channels: (result.results || []).map(c => ({ ...c, events: c.events.split(",").filter(Boolean) })) });
+  }
+  if (path === "/api/webhooks" && method === "POST") {
+    const body = await readJson(request);
+    const hook = cleanText(body?.url, 300);
+    if (!hook || !WEBHOOK_RE.test(hook)) return json({ error: "Chỉ nhận link webhook Discord" }, 400);
+    const events = EVENTS.filter(e => body?.events?.includes(e));
+    if (!events.length) return json({ error: "Chọn ít nhất 1 sự kiện" }, 400);
+    const id = crypto.randomUUID();
+    await db.prepare("INSERT INTO webhook_channels (id, owner, url, events, created_at) VALUES (?, ?, ?, ?, ?)").bind(id, owner, hook, events.join(","), now).run();
+    return json({ id }, 201);
+  }
+  const hookMatch = path.match(/^\/api\/webhooks\/([a-f0-9-]+)$/i);
+  if (hookMatch && method === "DELETE") {
+    await db.prepare("DELETE FROM webhook_channels WHERE id = ? AND owner = ?").bind(hookMatch[1], owner).run();
+    return json({ ok: true });
+  }
+
+  if (path === "/api/activity" && method === "GET") {
+    const result = await db.prepare("SELECT action, detail, created_at FROM activity WHERE owner = ? ORDER BY created_at DESC LIMIT 200").bind(owner).all();
+    return json({ items: result.results || [] });
+  }
+
+  // Sao lưu: xuất nguyên kho (gồm source đầy đủ) ra JSON, nhập lại tạo script mới từ file đã xuất.
+  if (path === "/api/export" && method === "GET") {
+    const result = await db.prepare("SELECT id, title, language, tags, require_key, shortener, key_hours FROM scripts WHERE owner = ?").bind(owner).all();
+    const items = [];
+    for (const s of result.results || []) {
+      const full = await db.prepare("SELECT content FROM scripts WHERE id = ?").bind(s.id).first();
+      const parts = await db.prepare("SELECT content FROM script_parts WHERE script_id = ? ORDER BY n").bind(s.id).all();
+      items.push({ title: s.title, language: s.language, tags: s.tags, content: full.content + (parts.results || []).map(p => p.content).join("") });
+    }
+    return json({ exported_at: now, scripts: items });
+  }
+  if (path === "/api/import" && method === "POST") {
+    const body = await readJson(request);
+    const items = Array.isArray(body?.scripts) ? body.scripts.slice(0, MAX_SCRIPTS) : [];
+    if (!items.length) return json({ error: "File không có script nào" }, 400);
+    const count = await db.prepare("SELECT COUNT(*) AS n FROM scripts WHERE owner = ?").bind(owner).first();
+    if (count.n + items.length > MAX_SCRIPTS) return json({ error: `Mỗi kho tối đa ${MAX_SCRIPTS} script` }, 429);
+    let imported = 0;
+    for (const raw of items) {
+      const title = cleanText(raw?.title, 100), language = cleanText(raw?.language || "lua", 24).toLowerCase();
+      const content = typeof raw?.content === "string" ? raw.content : "";
+      if (!title || !content.trim()) continue;
+      const id = crypto.randomUUID(), parts = split(content);
+      await db.batch([
+        db.prepare("INSERT INTO scripts (id, slug, title, language, content, tags, access_token, views, created_at, updated_at, owner) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)")
+          .bind(id, await uniqueSlug(db), title, language, parts[0], cleanText(raw?.tags, 200) || "", randomToken(), now, now, owner),
+        ...saveRest(db, id, parts)
+      ]);
+      imported++;
+    }
+    notify(env, ctx, owner, "create", `📦 Đã nhập ${imported} script từ file sao lưu`);
+    logActivity(env, ctx, owner, "import", `Nhập ${imported} script từ file sao lưu`);
+    return json({ ok: true, imported });
+  }
+
   if (path === "/api/scripts" && method === "GET") {
-    const result = await db.prepare("SELECT id, slug, title, language, views, access_token, require_key, shortener, key_hours, created_at, updated_at FROM scripts WHERE owner = ? ORDER BY created_at DESC").bind(owner).all();
+    const result = await db.prepare("SELECT id, slug, title, language, views, access_token, require_key, shortener, key_hours, tags, pinned, draft, expires_at, created_at, updated_at FROM scripts WHERE owner = ? ORDER BY pinned DESC, created_at DESC").bind(owner).all();
     return json({ scripts: result.results || [] });
   }
 
@@ -75,20 +136,56 @@ async function apiRouter(request, env, ctx, url) {
     const id = crypto.randomUUID();
     const parts = split(input.content);
     await db.batch([
-      db.prepare("INSERT INTO scripts (id, slug, title, language, content, access_token, views, created_at, updated_at, owner) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)")
-        .bind(id, await uniqueSlug(db), input.title, input.language, parts[0], randomToken(), now, now, owner),
+      db.prepare("INSERT INTO scripts (id, slug, title, language, content, tags, access_token, views, created_at, updated_at, owner) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)")
+        .bind(id, await uniqueSlug(db), input.title, input.language, parts[0], input.tags, randomToken(), now, now, owner),
       ...saveRest(db, id, parts)
     ]);
     notify(env, ctx, owner, "create", `🆕 Đã tạo script: ${input.title}`);
+    logActivity(env, ctx, owner, "create", `Tạo script "${input.title}"`);
     return json({ ok: true, id }, 201);
   }
 
-  const match = path.match(/^\/api\/scripts\/([a-f0-9-]+)(\/link|\/keys|\/require-key|\/getkey)?$/i);
+  const match = path.match(/^\/api\/scripts\/([a-f0-9-]+)(\/link|\/keys|\/require-key|\/getkey|\/pin|\/draft|\/expiry|\/duplicate)?$/i);
   const keyMatch = !match && path.match(/^\/api\/scripts\/([a-f0-9-]+)\/keys\/([a-f0-9-]+)$/i);
   if (!match && !keyMatch) return json({ error: "Not found" }, 404);
   const scriptId = (match || keyMatch)[1];
-  const row = await db.prepare("SELECT id, slug, title, language, content, access_token, require_key FROM scripts WHERE id = ? AND owner = ?").bind(scriptId, owner).first();
+  const row = await db.prepare("SELECT id, slug, title, language, content, tags, access_token, require_key FROM scripts WHERE id = ? AND owner = ?").bind(scriptId, owner).first();
   if (!row) return json({ error: "Không tìm thấy script" }, 404);
+
+  if (match[2] === "/pin" && method === "POST") {
+    const body = await readJson(request);
+    const pinned = body?.pinned === true ? 1 : 0;
+    await db.prepare("UPDATE scripts SET pinned = ? WHERE id = ?").bind(pinned, row.id).run();
+    return json({ ok: true, pinned: !!pinned });
+  }
+  if (match[2] === "/draft" && method === "POST") {
+    const body = await readJson(request);
+    const draft = body?.draft === true ? 1 : 0;
+    await db.prepare("UPDATE scripts SET draft = ?, updated_at = ? WHERE id = ?").bind(draft, now, row.id).run();
+    logActivity(env, ctx, owner, "update", `${draft ? "Chuyển sang nháp" : "Publish lại"}: ${row.title}`);
+    return json({ ok: true, draft: !!draft });
+  }
+  if (match[2] === "/expiry" && method === "POST") {
+    const body = await readJson(request);
+    const days = Math.max(0, Math.min(3650, Number(body?.days) || 0)); // 0 = không hết hạn
+    const expiresAt = days ? new Date(Date.now() + days * 86400000).toISOString() : null;
+    await db.prepare("UPDATE scripts SET expires_at = ? WHERE id = ?").bind(expiresAt, row.id).run();
+    return json({ ok: true, expires_at: expiresAt });
+  }
+  if (match[2] === "/duplicate" && method === "POST") {
+    const count = await db.prepare("SELECT COUNT(*) AS n FROM scripts WHERE owner = ?").bind(owner).first();
+    if (count.n >= MAX_SCRIPTS) return json({ error: `Mỗi kho tối đa ${MAX_SCRIPTS} script` }, 429);
+    const content = await fullContent(db, row);
+    const title = `${row.title} (bản sao)`.slice(0, 100);
+    const id = crypto.randomUUID(), parts = split(content);
+    await db.batch([
+      db.prepare("INSERT INTO scripts (id, slug, title, language, content, tags, access_token, views, created_at, updated_at, owner) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)")
+        .bind(id, await uniqueSlug(db), title, row.language, parts[0], row.tags, randomToken(), now, now, owner),
+      ...saveRest(db, id, parts)
+    ]);
+    logActivity(env, ctx, owner, "create", `Nhân bản "${row.title}" thành "${title}"`);
+    return json({ ok: true, id }, 201);
+  }
 
   if (keyMatch && method === "DELETE") {
     await db.prepare("DELETE FROM keys WHERE id = ? AND script_id = ?").bind(keyMatch[2], row.id).run();
@@ -114,6 +211,7 @@ async function apiRouter(request, env, ctx, url) {
     const body = await readJson(request);
     const enabled = body?.enabled === true ? 1 : 0;
     await db.prepare("UPDATE scripts SET require_key = ?, updated_at = ? WHERE id = ?").bind(enabled, now, row.id).run();
+    logActivity(env, ctx, owner, "update", `${enabled ? "Bật" : "Tắt"} yêu cầu key: ${row.title}`);
     return json({ ok: true, require_key: !!enabled, slug: row.slug });
   }
 
@@ -144,12 +242,13 @@ async function apiRouter(request, env, ctx, url) {
     if (input.error) return json({ error: input.error }, 400);
     const parts = split(input.content);
     await db.batch([
-      db.prepare("UPDATE scripts SET title = ?, language = ?, content = ?, updated_at = ? WHERE id = ?")
-        .bind(input.title, input.language, parts[0], now, row.id),
+      db.prepare("UPDATE scripts SET title = ?, language = ?, content = ?, tags = ?, updated_at = ? WHERE id = ?")
+        .bind(input.title, input.language, parts[0], input.tags, now, row.id),
       db.prepare("DELETE FROM script_parts WHERE script_id = ?").bind(row.id),
       ...saveRest(db, row.id, parts)
     ]);
     notify(env, ctx, owner, "update", `✏️ Đã cập nhật: ${input.title}`);
+    logActivity(env, ctx, owner, "update", `Sửa script "${input.title}"`);
     return json({ ok: true });
   }
   if (method === "DELETE") {
@@ -158,6 +257,7 @@ async function apiRouter(request, env, ctx, url) {
       db.prepare("DELETE FROM scripts WHERE id = ?").bind(row.id)
     ]);
     notify(env, ctx, owner, "delete", `🗑️ Đã xóa: ${row.title}`);
+    logActivity(env, ctx, owner, "delete", `Xóa script "${row.title}"`);
     return json({ ok: true });
   }
   return json({ error: "Method not allowed" }, 405);
@@ -186,9 +286,10 @@ async function readScript(request) {
   const title = cleanText(body?.title, 100);
   const language = cleanText(body?.language || "lua", 24).toLowerCase();
   const content = typeof body?.content === "string" ? body.content.replace(/^\uFEFF/, "") : "";
+  const tags = (cleanText(body?.tags, 200) || "").split(",").map(t => t.trim().toLowerCase()).filter(Boolean).slice(0, 10).join(",");
   if (!title || !content.trim()) return { error: "Cần nhập tên và source" };
   if (new TextEncoder().encode(content).length > MAX_BYTES) return { error: "Source quá lớn (tối đa 2 MB)" };
-  return { title, language, content };
+  return { title, language, content, tags };
 }
 
 async function send(url, text) {
@@ -199,12 +300,26 @@ async function send(url, text) {
   } catch { return false; }
 }
 
+// Gửi tới webhook đơn (tab Webhook Discord cũ) + mọi kênh đa webhook đã thêm ở tab Đa kênh, mỗi kênh tự chọn sự kiện riêng.
 function notify(env, ctx, owner, event, text) {
   if (!owner) return;
   ctx.waitUntil((async () => {
-    const hook = await env.DB.prepare("SELECT url, events FROM webhooks WHERE owner = ?").bind(owner).first();
-    if (hook && hook.events.split(",").includes(event)) await send(hook.url, text);
+    const legacy = await env.DB.prepare("SELECT url, events FROM webhooks WHERE owner = ?").bind(owner).first();
+    const channels = await env.DB.prepare("SELECT url, events FROM webhook_channels WHERE owner = ?").bind(owner).all();
+    const targets = new Set();
+    if (legacy && legacy.events.split(",").includes(event)) targets.add(legacy.url);
+    for (const c of channels.results || []) if (c.events.split(",").includes(event)) targets.add(c.url);
+    await Promise.all([...targets].map(u => send(u, text)));
   })().catch(e => console.error("Webhook error:", e)));
+}
+
+function logActivity(env, ctx, owner, action, detail) {
+  if (!owner) return;
+  ctx.waitUntil(
+    env.DB.prepare("INSERT INTO activity (id, owner, action, detail, created_at) VALUES (?, ?, ?, ?, ?)")
+      .bind(crypto.randomUUID(), owner, action, detail, new Date().toISOString()).run()
+      .catch(e => console.error("Activity log error:", e))
+  );
 }
 
 // Tự tạo bảng/cột còn thiếu, không cần chạy migration bằng tay.
@@ -213,16 +328,20 @@ function ensureSchema(db) {
   return ready ||= (async () => {
     await db.prepare("CREATE TABLE IF NOT EXISTS scripts (id TEXT PRIMARY KEY, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL, language TEXT NOT NULL DEFAULT 'lua', content TEXT NOT NULL, access_token TEXT, views INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
     const cols = (await db.prepare("PRAGMA table_info(scripts)").all()).results.map(c => c.name);
-    for (const [name, type] of [["access_token", "TEXT"], ["owner", "TEXT"], ["last_ping", "INTEGER NOT NULL DEFAULT 0"], ["require_key", "INTEGER NOT NULL DEFAULT 0"], ["shortener", "TEXT"], ["key_hours", "INTEGER NOT NULL DEFAULT 168"]]) {
+    for (const [name, type] of [["access_token", "TEXT"], ["owner", "TEXT"], ["last_ping", "INTEGER NOT NULL DEFAULT 0"], ["require_key", "INTEGER NOT NULL DEFAULT 0"], ["shortener", "TEXT"], ["key_hours", "INTEGER NOT NULL DEFAULT 168"], ["tags", "TEXT NOT NULL DEFAULT ''"], ["pinned", "INTEGER NOT NULL DEFAULT 0"], ["draft", "INTEGER NOT NULL DEFAULT 0"], ["expires_at", "TEXT"]]) {
       if (!cols.includes(name)) await db.prepare(`ALTER TABLE scripts ADD COLUMN ${name} ${type}`).run();
     }
     await db.prepare("CREATE TABLE IF NOT EXISTS script_parts (script_id TEXT NOT NULL, n INTEGER NOT NULL, content TEXT NOT NULL, PRIMARY KEY (script_id, n))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS webhooks (owner TEXT PRIMARY KEY, url TEXT NOT NULL, events TEXT NOT NULL)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS webhook_channels (id TEXT PRIMARY KEY, owner TEXT NOT NULL, url TEXT NOT NULL, events TEXT NOT NULL, created_at TEXT NOT NULL)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS activity (id TEXT PRIMARY KEY, owner TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL, created_at TEXT NOT NULL)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS keys (id TEXT PRIMARY KEY, script_id TEXT NOT NULL, value TEXT NOT NULL UNIQUE, note TEXT, visitor TEXT, max_uses INTEGER NOT NULL DEFAULT 0, uses INTEGER NOT NULL DEFAULT 0, expires_at TEXT, revoked INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, script_id TEXT NOT NULL, visitor TEXT NOT NULL, url TEXT NOT NULL, created INTEGER NOT NULL)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS shortlinks (code TEXT PRIMARY KEY, target TEXT NOT NULL, wait_seconds INTEGER NOT NULL DEFAULT 6, hits INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)").run();
     await db.prepare("CREATE INDEX IF NOT EXISTS idx_keys_script ON keys(script_id)").run();
     await db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_keys_visitor ON keys(script_id, visitor)").run();
+    await db.prepare("CREATE INDEX IF NOT EXISTS idx_activity_owner ON activity(owner, created_at)").run();
+    await db.prepare("CREATE INDEX IF NOT EXISTS idx_hookch_owner ON webhook_channels(owner)").run();
   })().catch(e => { ready = null; throw e; });
 }
 
@@ -235,9 +354,11 @@ async function privateScript(request, env, ctx, token) {
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
   if (!/^[A-Za-z0-9_-]{40,100}$/.test(token)) return new Response("Not found", { status: 404 });
   const row = await env.DB.prepare(
-    "SELECT id, slug, content, title, language, owner, require_key FROM scripts WHERE access_token = ?"
+    "SELECT id, slug, content, title, language, owner, require_key, draft, expires_at FROM scripts WHERE access_token = ?"
   ).bind(token).first();
   if (!row) return new Response("Invalid or revoked link", { status: 404 });
+  if (row.draft) return new Response("Script đang ở chế độ nháp, chưa publish", { status: 403 });
+  if (row.expires_at && new Date(row.expires_at).getTime() < Date.now()) return new Response("Script đã hết hạn", { status: 410 });
 
   if (row.require_key) {
     const supplied = new URL(request.url).searchParams.get("key") || "";
