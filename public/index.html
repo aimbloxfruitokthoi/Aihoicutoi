@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ScriptHost</title><style>
+<title>Huy Pham</title><style>
 /* Phong cách nút: Lucian UX/UI Prompt #001, MIT License (c) 2026 Seokwoooo, https://lucianlabs.dev/uxui-prompt/#001 */
 @import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap");
 :root{color-scheme:light;--page:#F4F2EE;--surface:#fff;--surface2:#F5F3EF;--ink:#16151B;--ink2:#57535F;--line:rgba(22,21,27,.09);--line2:rgba(22,21,27,.17);--accent:#6A57F2;--soft:rgba(106,87,242,.12);--accent-ink:#fff;--mint:#119C72;--danger:#D93A55;--glass:rgba(255,255,255,.58);--g1:rgba(255,255,255,.66);--g2:rgba(255,255,255,.16);--g3:rgba(255,255,255,.4);--hi:rgba(255,255,255,.95);--rim:rgba(255,255,255,.65);--drop:rgba(70,48,160,.42);--blob:.45;--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.45,.64,1)}
@@ -81,7 +81,7 @@ nav button{font-size:11px}
 </style>
 </head><body>
 <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
-<header><b class="logo">ScriptHost</b></header>
+<header><b class="logo">Huy Pham</b></header>
 <nav><i id="ink"></i><button data-tab="home">Trang chủ</button><button data-tab="library">Thư viện</button><button data-tab="editor">Soạn</button><button data-tab="hook">Webhook</button><button data-tab="help">Hướng dẫn</button><button data-tab="settings">Cài đặt</button></nav>
 <main>
 <section id="home">
@@ -161,7 +161,8 @@ nav button{font-size:11px}
     <button class="morph"><span class="txt">Tạo key</span><span class="spin" aria-hidden="true"></span><span class="done" aria-hidden="true"><b>✓</b>Đã tạo</span></button>
   </form>
   <form id="gateForm">
-    <label>API rút gọn link (bắt buộc vượt link; để trống là lấy key thẳng)<input id="shortener" type="url" placeholder="https://…/api?api=TOKEN&url={url}" autocomplete="off"></label>
+    <label>API rút gọn link (bắt buộc vượt link; để trống là lấy key thẳng)<input id="shortener" placeholder="https://…/api?api=TOKEN&url={url}  —  hoặc bấm nút bên dưới" autocomplete="off"></label>
+    <div class="row"><button type="button" id="useInternalShortener">Dùng link vượt tự tạo (không cần API ngoài)</button></div>
     <label>Key tự lấy dùng được bao nhiêu giờ<input id="keyHours" type="number" min="1" max="8760"></label>
     <div class="row"><button>Lưu cài đặt get link</button></div>
   </form>
@@ -384,6 +385,7 @@ $("keyForm").onsubmit = run(async () => {
   await renderKeys();
   toast("Đã tạo key");
 });
+$("useInternalShortener").onclick = () => { $("shortener").value = "internal"; };
 $("gateForm").onsubmit = run(async () => {
   const data = { shortener: $("shortener").value.trim(), key_hours: +$("keyHours").value || 168 };
   await api(`scripts/${keysScript.id}/getkey`, "POST", data);
