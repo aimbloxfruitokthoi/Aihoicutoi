@@ -313,14 +313,16 @@ function keyPageHtml(title, slug) {
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lấy key — ${esc(title)}</title>
 <style>
-:root{color-scheme:dark light;--bg:#0b0820;--text:#f3f1ff;--muted:#aaa3cf;--mint:#6ff7d0;--violet:#a78bfa;--card:#171236}
-@media(prefers-color-scheme:light){:root{--bg:#f3f1ff;--text:#171236;--muted:#55517a;--card:#fff}}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,sans-serif;padding:20px}
-main{max-width:420px;width:100%;background:var(--card);border-radius:20px;padding:26px;border:1px solid #ffffff22}
-h1{font-size:20px;margin:0 0 6px}p{color:var(--muted);margin:0 0 18px}
-button{width:100%;padding:14px;border-radius:14px;border:0;font:inherit;font-weight:700;background:linear-gradient(110deg,var(--mint),var(--violet));color:#120c2e;cursor:pointer}
-code{display:block;margin-top:16px;padding:14px;border-radius:12px;background:#00000030;word-break:break-all;font:16px/1.4 ui-monospace,monospace;color:var(--mint)}
-small{display:block;margin-top:10px;color:var(--muted)}
+:root{color-scheme:light;--page:#F4F2EE;--surface:#fff;--surface2:#F5F3EF;--ink:#16151B;--ink2:#57535F;--line:rgba(22,21,27,.09);--line2:rgba(22,21,27,.17);--accent:#6A57F2;--soft:rgba(106,87,242,.12);--accent-ink:#fff;--mint:#119C72;--danger:#D93A55;--glass:rgba(255,255,255,.58);--g1:rgba(255,255,255,.66);--g2:rgba(255,255,255,.16);--g3:rgba(255,255,255,.4);--hi:rgba(255,255,255,.95);--rim:rgba(255,255,255,.65);--drop:rgba(70,48,160,.42);--blob:.45}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#07080D;--surface:#13141C;--surface2:#1A1B25;--ink:#F4F0E8;--ink2:rgba(244,240,232,.68);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);--accent:#B7A4FF;--soft:rgba(183,164,255,.15);--accent-ink:#0B0C12;--mint:#7EE8C0;--danger:#FF7D8C;--glass:rgba(255,255,255,.07);--g1:rgba(255,255,255,.2);--g2:rgba(255,255,255,.03);--g3:rgba(255,255,255,.1);--hi:rgba(255,255,255,.5);--rim:rgba(255,255,255,.16);--drop:rgba(0,0,0,.75);--blob:.4}}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--page);color:var(--ink);font:16px/1.6 system-ui,sans-serif;padding:20px}
+*{box-sizing:border-box}[hidden]{display:none!important}
+main{max-width:420px;width:100%;background:var(--surface);border-radius:24px;padding:26px;border:1px solid var(--line2);box-shadow:0 30px 60px -30px var(--drop)}
+h1{font-size:20px;margin:0 0 6px;overflow-wrap:anywhere}p{color:var(--ink2);margin:0 0 18px}
+button{width:100%;padding:16px;border-radius:999px;border:0;font:inherit;font-weight:700;background:var(--accent);color:var(--accent-ink);cursor:pointer;transition:transform .5s cubic-bezier(.34,1.45,.64,1)}
+button:active{transform:scale(1.03,.92)}button:disabled{opacity:.7}
+code{display:block;margin-top:16px;padding:14px;border-radius:14px;background:var(--surface2);word-break:break-all;font:16px/1.4 ui-monospace,monospace;color:var(--accent)}
+small{display:block;margin-top:10px;color:var(--ink2)}
 </style></head><body><main>
 <h1>${esc(title)}</h1>
 <p>Bấm nút bên dưới để lấy key dùng cho script này. Mỗi trình duyệt chỉ nhận một key, hết hạn thì bấm lấy lại.</p>
