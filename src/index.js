@@ -62,7 +62,7 @@ async function apiRouter(request, env, ctx, url) {
   }
 
   if (path === "/api/scripts" && method === "GET") {
-    const result = await db.prepare("SELECT id, slug, title, language, views, access_token, require_key, created_at, updated_at FROM scripts WHERE owner = ? ORDER BY created_at DESC").bind(owner).all();
+    const result = await db.prepare("SELECT id, slug, title, language, views, access_token, require_key, shortener, key_hours, created_at, updated_at FROM scripts WHERE owner = ? ORDER BY created_at DESC").bind(owner).all();
     return json({ scripts: result.results || [] });
   }
 
@@ -82,7 +82,7 @@ async function apiRouter(request, env, ctx, url) {
     return json({ ok: true, id }, 201);
   }
 
-  const match = path.match(/^\/api\/scripts\/([a-f0-9-]+)(\/link|\/keys|\/require-key)?$/i);
+  const match = path.match(/^\/api\/scripts\/([a-f0-9-]+)(\/link|\/keys|\/require-key|\/getkey)?$/i);
   const keyMatch = !match && path.match(/^\/api\/scripts\/([a-f0-9-]+)\/keys\/([a-f0-9-]+)$/i);
   if (!match && !keyMatch) return json({ error: "Not found" }, 404);
   const scriptId = (match || keyMatch)[1];
@@ -114,6 +114,15 @@ async function apiRouter(request, env, ctx, url) {
     const enabled = body?.enabled === true ? 1 : 0;
     await db.prepare("UPDATE scripts SET require_key = ?, updated_at = ? WHERE id = ?").bind(enabled, now, row.id).run();
     return json({ ok: true, require_key: !!enabled, slug: row.slug });
+  }
+
+  if (match[2] === "/getkey" && method === "POST") {
+    const body = await readJson(request);
+    const shortener = cleanText(body?.shortener, 500);
+    if (shortener && !(shortener.startsWith("https://") && shortener.includes("{url}"))) return json({ error: "API rút gọn phải bắt đầu bằng https:// và có {url}" }, 400);
+    const hours = Math.max(1, Math.min(8760, Math.floor(Number(body?.key_hours)) || 168));
+    await db.prepare("UPDATE scripts SET shortener = ?, key_hours = ? WHERE id = ?").bind(shortener || null, hours, row.id).run();
+    return json({ ok: true });
   }
 
   if (match[2] === "/link" && method === "POST") {
@@ -203,12 +212,13 @@ function ensureSchema(db) {
   return ready ||= (async () => {
     await db.prepare("CREATE TABLE IF NOT EXISTS scripts (id TEXT PRIMARY KEY, slug TEXT NOT NULL UNIQUE, title TEXT NOT NULL, language TEXT NOT NULL DEFAULT 'lua', content TEXT NOT NULL, access_token TEXT, views INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)").run();
     const cols = (await db.prepare("PRAGMA table_info(scripts)").all()).results.map(c => c.name);
-    for (const [name, type] of [["access_token", "TEXT"], ["owner", "TEXT"], ["last_ping", "INTEGER NOT NULL DEFAULT 0"], ["require_key", "INTEGER NOT NULL DEFAULT 0"]]) {
+    for (const [name, type] of [["access_token", "TEXT"], ["owner", "TEXT"], ["last_ping", "INTEGER NOT NULL DEFAULT 0"], ["require_key", "INTEGER NOT NULL DEFAULT 0"], ["shortener", "TEXT"], ["key_hours", "INTEGER NOT NULL DEFAULT 168"]]) {
       if (!cols.includes(name)) await db.prepare(`ALTER TABLE scripts ADD COLUMN ${name} ${type}`).run();
     }
     await db.prepare("CREATE TABLE IF NOT EXISTS script_parts (script_id TEXT NOT NULL, n INTEGER NOT NULL, content TEXT NOT NULL, PRIMARY KEY (script_id, n))").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS webhooks (owner TEXT PRIMARY KEY, url TEXT NOT NULL, events TEXT NOT NULL)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS keys (id TEXT PRIMARY KEY, script_id TEXT NOT NULL, value TEXT NOT NULL UNIQUE, note TEXT, visitor TEXT, max_uses INTEGER NOT NULL DEFAULT 0, uses INTEGER NOT NULL DEFAULT 0, expires_at TEXT, revoked INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, script_id TEXT NOT NULL, visitor TEXT NOT NULL, url TEXT NOT NULL, created INTEGER NOT NULL)").run();
     await db.prepare("CREATE INDEX IF NOT EXISTS idx_keys_script ON keys(script_id)").run();
     await db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_keys_visitor ON keys(script_id, visitor)").run();
   })().catch(e => { ready = null; throw e; });
@@ -276,13 +286,25 @@ async function checkKey(db, scriptId, value) {
   return { ok: true };
 }
 
-const SELF_SERVE_DAYS = 7;
+const TICKET_MIN = 15, TICKET_MAX = 1800; // giây: vượt link quá nhanh hoặc quá lâu đều bị từ chối
+
+// Gọi API rút gọn của chủ script. Nhận JSON { shortenedUrl | short | url } hoặc chữ thuần.
+async function shorten(template, target) {
+  try {
+    const res = await fetch(template.replace("{url}", encodeURIComponent(target)), { signal: AbortSignal.timeout(10000) });
+    if (!res.ok) return null;
+    const text = (await res.text()).trim();
+    let link = text;
+    try { const d = JSON.parse(text); link = d.shortenedUrl || d.short || d.url; } catch {}
+    return typeof link === "string" && /^https?:\/\/\S+$/.test(link) && link !== target ? link : null;
+  } catch { return null; }
+}
 
 async function publicApiRouter(request, env, ctx, url) {
-  const m = url.pathname.match(/^\/api\/public\/([a-z0-9]{1,16})\/key$/i);
+  const m = url.pathname.match(/^\/api\/public\/([a-z0-9]{1,16})\/(key|start)$/i);
   if (!m || request.method !== "POST") return json({ error: "Not found" }, 404);
   const db = env.DB;
-  const script = await db.prepare("SELECT id, title, require_key FROM scripts WHERE slug = ?").bind(m[1]).first();
+  const script = await db.prepare("SELECT id, title, require_key, shortener, key_hours FROM scripts WHERE slug = ?").bind(m[1]).first();
   if (!script) return json({ error: "Không tìm thấy script" }, 404);
   if (!script.require_key) return json({ error: "Script này không bật hệ thống key" }, 400);
   const body = await readJson(request);
@@ -293,7 +315,23 @@ async function publicApiRouter(request, env, ctx, url) {
   if (existing && !existing.revoked && (!existing.expires_at || new Date(existing.expires_at).getTime() > Date.now())) {
     return json({ value: existing.value, expires_at: existing.expires_at });
   }
-  const value = keyValue(), expiresAt = new Date(Date.now() + SELF_SERVE_DAYS * 86400000).toISOString(), now = new Date().toISOString();
+  if (script.shortener) {
+    const t = Math.floor(Date.now() / 1000);
+    if (m[2] === "start") {
+      await db.prepare("DELETE FROM tickets WHERE created < ?").bind(t - TICKET_MAX).run();
+      const old = await db.prepare("SELECT url FROM tickets WHERE script_id = ? AND visitor = ?").bind(script.id, visitor).first();
+      if (old) return json({ url: old.url });
+      const ticket = randomToken();
+      const link = await shorten(script.shortener, `${url.origin}/k/${m[1]}?ticket=${ticket}`);
+      if (!link) return json({ error: "Không tạo được link, hãy báo chủ script" }, 502);
+      await db.prepare("INSERT INTO tickets (id, script_id, visitor, url, created) VALUES (?, ?, ?, ?, ?)").bind(ticket, script.id, visitor, link, t).run();
+      return json({ url: link });
+    }
+    const used = await db.prepare("DELETE FROM tickets WHERE id = ? AND script_id = ? AND visitor = ? AND created <= ? AND created >= ?")
+      .bind(cleanText(body?.ticket, 64), script.id, visitor, t - TICKET_MIN, t - TICKET_MAX).run();
+    if (!used.meta.changes) return json({ error: "Chưa vượt link hợp lệ. Hãy bấm Get link và mở bằng cùng một trình duyệt." }, 403);
+  } else if (m[2] === "start") return json({ url: "" });
+  const value = keyValue(), expiresAt = new Date(Date.now() + script.key_hours * 3600000).toISOString(), now = new Date().toISOString();
   await db.prepare(
     "INSERT INTO keys (id, script_id, value, note, visitor, max_uses, uses, expires_at, revoked, created_at) VALUES (?, ?, ?, 'Tự tạo trên web', ?, 0, 0, ?, 0, ?) " +
     "ON CONFLICT(script_id, visitor) DO UPDATE SET value = excluded.value, expires_at = excluded.expires_at, revoked = 0, uses = 0"
@@ -303,12 +341,12 @@ async function publicApiRouter(request, env, ctx, url) {
 
 async function publicKeyPage(request, env, slug) {
   if (!/^[a-z0-9]{1,16}$/i.test(slug)) return new Response("Not found", { status: 404 });
-  const script = await env.DB.prepare("SELECT title, require_key FROM scripts WHERE slug = ?").bind(slug).first();
+  const script = await env.DB.prepare("SELECT title, require_key, shortener FROM scripts WHERE slug = ?").bind(slug).first();
   if (!script || !script.require_key) return new Response("Không tìm thấy trang lấy key", { status: 404 });
-  return new Response(keyPageHtml(script.title, slug), { headers: { "Content-Type": "text/html; charset=utf-8" } });
+  return new Response(keyPageHtml(script.title, slug, !!script.shortener), { headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 
-function keyPageHtml(title, slug) {
+function keyPageHtml(title, slug, gated) {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lấy key — ${esc(title)}</title>
@@ -325,25 +363,34 @@ code{display:block;margin-top:16px;padding:14px;border-radius:14px;background:va
 small{display:block;margin-top:10px;color:var(--ink2)}
 </style></head><body><main>
 <h1>${esc(title)}</h1>
-<p>Bấm nút bên dưới để lấy key dùng cho script này. Mỗi trình duyệt chỉ nhận một key, hết hạn thì bấm lấy lại.</p>
-<button id="go">Lấy key</button>
+<p>${gated ? "Bấm Get link, vượt link xong bạn sẽ được đưa về đây và nhận key." : "Bấm nút bên dưới để lấy key."} Mỗi trình duyệt chỉ nhận một key.</p>
+<button id="go">${gated ? "Get link" : "Lấy key"}</button>
 <code id="out" hidden></code><small id="meta"></small>
 <script>
 const idKey="shm_visitor";
 let v;try{v=localStorage.getItem(idKey)}catch{}
 if(!v){v=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,"0")).join("");try{localStorage.setItem(idKey,v)}catch{}}
-document.getElementById("go").onclick=async e=>{
-  e.target.disabled=true;e.target.textContent="Đang lấy key…";
+const go=document.getElementById("go"),label=go.textContent;
+const ticket=new URLSearchParams(location.search).get("ticket");
+const call=async(path,body)=>{const res=await fetch("/api/public/${slug}/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const data=await res.json();if(!res.ok)throw new Error(data.error||"Lỗi");return data};
+const claim=async()=>{
+  go.disabled=true;go.textContent="Đang xử lý…";
   try{
-    const res=await fetch("/api/public/${slug}/key",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({visitor:v})});
-    const data=await res.json();
-    if(!res.ok)throw new Error(data.error||"Lỗi");
+    if(${gated}&&!ticket){
+      const s=await call("start",{visitor:v});
+      if(s.url){location.href=s.url;return}
+    }
+    let data;
+    try{data=await call("key",{visitor:v,ticket})}
+    catch(err){if(ticket)history.replaceState(null,"",location.pathname);throw err}
     document.getElementById("out").hidden=false;
     document.getElementById("out").textContent=data.value;
     document.getElementById("meta").textContent=data.expires_at?("Hết hạn: "+new Date(data.expires_at).toLocaleString()):"Không hết hạn";
   }catch(err){alert(err.message)}
-  finally{e.target.disabled=false;e.target.textContent="Lấy key"}
+  finally{go.disabled=false;go.textContent=label}
 };
+go.onclick=()=>claim();
+if(ticket)claim();
 </script>
 </main></body></html>`;
 }
