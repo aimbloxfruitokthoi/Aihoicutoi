@@ -2,58 +2,103 @@
 <html lang="vi"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ScriptHost</title><style>
+/* Phong cách nút: Lucian UX/UI Prompt #001, MIT License (c) 2026 Seokwoooo, https://lucianlabs.dev/uxui-prompt/#001 */
 @import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap");
-@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
-:root{color-scheme:dark;--bg:#0b0820;--card:#19143acc;--line:#ffffff1f;--text:#f3f1ff;--muted:#aaa3cf;--mint:#6ff7d0;--violet:#a78bfa;--pink:#ff8fd1}
+:root{color-scheme:light;--page:#F4F2EE;--surface:#fff;--surface2:#F5F3EF;--ink:#16151B;--ink2:#57535F;--line:rgba(22,21,27,.09);--line2:rgba(22,21,27,.17);--accent:#6A57F2;--soft:rgba(106,87,242,.12);--accent-ink:#fff;--mint:#119C72;--danger:#D93A55;--glass:rgba(255,255,255,.58);--g1:rgba(255,255,255,.66);--g2:rgba(255,255,255,.16);--g3:rgba(255,255,255,.4);--hi:rgba(255,255,255,.95);--rim:rgba(255,255,255,.65);--drop:rgba(70,48,160,.42);--blob:.45;--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.45,.64,1)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#07080D;--surface:#13141C;--surface2:#1A1B25;--ink:#F4F0E8;--ink2:rgba(244,240,232,.68);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);--accent:#B7A4FF;--soft:rgba(183,164,255,.15);--accent-ink:#0B0C12;--mint:#7EE8C0;--danger:#FF7D8C;--glass:rgba(255,255,255,.07);--g1:rgba(255,255,255,.2);--g2:rgba(255,255,255,.03);--g3:rgba(255,255,255,.1);--hi:rgba(255,255,255,.5);--rim:rgba(255,255,255,.16);--drop:rgba(0,0,0,.75);--blob:.4}}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.55 "Be Vietnam Pro",system-ui,sans-serif}
-body::before,body::after{content:"";position:fixed;z-index:-2;width:90vmax;height:90vmax;border-radius:50%;background:radial-gradient(#6d4cff66,transparent 65%);top:-45vmax;left:-30vmax;animation:drift 16s ease-in-out infinite alternate}
-body::after{background:radial-gradient(#10c9a855,transparent 65%);top:auto;left:auto;bottom:-50vmax;right:-35vmax;animation-delay:-8s}
-@keyframes drift{to{transform:translate(20vmax,12vmax) scale(1.2)}}
-#sky{position:fixed;inset:0;z-index:-1;pointer-events:none}
-header,main{max-width:720px;margin:auto;padding:16px 18px}main{padding-bottom:110px}
-.logo{font-weight:800;font-size:17px}.logo::before{content:"";display:inline-block;width:12px;height:12px;margin-right:9px;border-radius:4px;background:var(--mint);box-shadow:0 0 18px var(--mint);animation:spin 5s linear infinite}
+body{margin:0;min-height:100vh;background:var(--page);color:var(--ink);font:15px/1.55 "Be Vietnam Pro",system-ui,sans-serif;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+.blobs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.blobs i{position:absolute;border-radius:50%;filter:blur(60px);opacity:var(--blob)}
+.blobs i:nth-child(1){left:-60px;top:40px;width:260px;height:220px;background:#8B6CFF}
+.blobs i:nth-child(2){right:-80px;top:45%;width:280px;height:210px;background:#33B6FF}
+.blobs i:nth-child(3){left:30%;bottom:-60px;width:200px;height:200px;background:#3BE0B0}
+header,main{max-width:720px;margin:auto;padding:16px 18px}main{padding-bottom:120px}
+.logo{font-weight:800;font-size:17px}.logo::before{content:"";display:inline-block;width:12px;height:12px;margin-right:9px;border-radius:50%;background:var(--accent)}
+h1{font-size:clamp(30px,9vw,46px);line-height:1.14;font-weight:800;letter-spacing:-.035em;margin:8px 0 18px}
+section:not([hidden]){animation:enter .45s var(--ease)}
+@keyframes enter{from{opacity:0;transform:translateY(14px)}}
 @keyframes spin{to{rotate:360deg}}
-h1{font-size:clamp(30px,9vw,48px);line-height:1.12;font-weight:800;margin:8px 0 18px;width:fit-content;background:linear-gradient(100deg,#fff,var(--violet),var(--mint),#fff) 0/300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
-@keyframes shine{to{background-position:300%}}
-section:not([hidden]){animation:enter .5s cubic-bezier(.2,.9,.3,1.2)}
-@keyframes enter{from{opacity:0;transform:translateY(22px) scale(.97)}}
-.stats{display:flex;gap:36px;color:var(--muted)}.stats p{margin:0 0 18px}.stats b{display:block;font-size:34px;line-height:1.2;color:var(--mint)}
-nav{position:fixed;z-index:3;bottom:calc(12px + env(safe-area-inset-bottom));left:8px;right:8px;max-width:560px;margin:auto;display:flex;padding:6px;border-radius:22px;background:#151032e6;border:1px solid var(--line);backdrop-filter:blur(20px);box-shadow:0 14px 40px #0008}
-#ink{position:absolute;left:0;top:6px;bottom:6px;border-radius:16px;background:linear-gradient(120deg,#a78bfa55,#6ff7d044);transition:.45s cubic-bezier(.3,1.5,.5,1)}
-nav button{position:relative;flex:1;padding:10px 2px;font-size:12px;background:none;border:0;color:var(--muted);white-space:nowrap}nav button.on{color:#fff}
-button,input,select,textarea{font:inherit;color:inherit;background:#ffffff0f;border:1px solid var(--line);border-radius:14px;padding:11px 15px}
-select option{background:#19143a}
-button{cursor:pointer;font-weight:600;transition:transform .15s,box-shadow .2s}button:hover{box-shadow:0 0 22px #a78bfa55}button:active{transform:scale(.93)}
-.primary{background:linear-gradient(110deg,var(--mint),var(--violet),var(--pink),var(--mint)) 0/300%;color:#120c2e;border:0;animation:shine 6s linear infinite}
+.stats{display:flex;gap:36px;color:var(--ink2)}.stats p{margin:0 0 18px}.stats b{display:block;font-size:34px;line-height:1.2;color:var(--ink)}
+nav{position:fixed;z-index:3;bottom:calc(12px + env(safe-area-inset-bottom));left:8px;right:8px;max-width:560px;margin:auto;display:flex;padding:6px;border-radius:999px;background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--line2);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 18px 36px -18px var(--drop)}
+#ink{position:absolute;left:0;top:6px;bottom:6px;border-radius:999px;background:var(--soft);transition:.45s var(--spring)}
+nav button{position:relative;flex:1;min-width:0;padding:10px 2px;font-size:12px;background:none;border:0;box-shadow:none;color:var(--ink2);white-space:nowrap}nav button.on{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--line2);border-radius:14px;padding:11px 15px;background:var(--surface)}
+button{cursor:pointer;font-weight:600;border-radius:999px;border-color:var(--rim);background:linear-gradient(150deg,var(--g1),var(--g2) 55%,var(--g3));box-shadow:inset 0 1px 0 var(--hi),0 0 0 1px var(--line),0 10px 18px -12px var(--drop);transition:transform .55s var(--spring),box-shadow .4s var(--ease)}
+button:active{transform:scale(1.03,.92)}
+.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 .busy{opacity:.7;pointer-events:none}.busy::after{content:"";display:inline-block;width:12px;height:12px;margin-left:8px;border:2px solid;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
-:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+/* Nút chính: chữ -> vòng quay -> dấu tích */
+.morph{position:relative;display:block;overflow:hidden;flex:none;width:260px;max-width:100%;height:58px;margin:4px auto;padding:0;color:var(--ink);font-size:17px;border-color:transparent;background:linear-gradient(150deg,var(--g1),var(--g2) 55%,var(--g3));box-shadow:inset 0 1.5px 0 var(--hi),inset 0 0 0 1px var(--rim),0 0 0 1px var(--line),0 22px 36px -20px var(--drop);transition:width .7s var(--ease),transform .55s var(--spring),box-shadow .6s var(--ease)}
+.morph span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;white-space:nowrap;transition:opacity .35s var(--ease),transform .55s var(--ease)}
+.morph .done,.morph .spin{opacity:0;transform:translateY(14px)}
+.morph .spin::before{content:"";width:24px;height:24px;border:2.5px solid;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+.morph .done b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--mint);color:var(--page)}
+.morph.busy{opacity:1}.morph.busy::after{content:none}
+.morph[data-state=load]{width:58px}
+.morph[data-state=load] .txt,.morph[data-state=ok] .txt{opacity:0;transform:translateY(-14px)}
+.morph[data-state=load] .spin,.morph[data-state=ok] .done{opacity:1;transform:none}
+.morph[data-state=ok]{box-shadow:inset 0 0 0 1px var(--rim),0 0 40px -8px var(--mint)}
 label{display:block;margin:15px 0}input:not([type=checkbox]),select,textarea{display:block;width:100%;margin-top:6px}
-input[type=checkbox]{margin-right:9px;accent-color:var(--mint)}fieldset{border:1px solid var(--line);border-radius:14px}
-textarea{min-height:40vh;font:12px/1.55 ui-monospace,monospace;background:#07051699}
-#meter{height:4px;border-radius:4px;background:var(--line);margin-top:6px}#meter i{display:block;height:100%;width:0;border-radius:4px;background:var(--mint);transition:width .3s}#meter i.over{background:var(--pink)}
+input[type=checkbox]{margin-right:9px;accent-color:var(--accent)}fieldset{border:1px solid var(--line2);border-radius:14px}
+textarea{min-height:40vh;font:12px/1.55 ui-monospace,monospace}
+#meter{height:4px;border-radius:4px;background:var(--line);margin-top:6px}#meter i{display:block;height:100%;width:0;border-radius:4px;background:var(--mint);transition:width .3s}#meter i.over{background:var(--danger)}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-article{--x:50%;--y:0px;position:relative;padding:18px;margin-top:14px;border-radius:22px;overflow-wrap:anywhere;border:1.5px solid transparent;background:radial-gradient(220px at var(--x) var(--y),#a78bfa30,transparent) padding-box,linear-gradient(#171236,#171236) padding-box,conic-gradient(from var(--a),#ffffff18,var(--violet),var(--mint),#ffffff18 45%,#ffffff18) border-box;animation:orbit 6s linear infinite}
-@keyframes orbit{to{--a:360deg}}
+article{padding:18px;margin-top:14px;border-radius:22px;overflow-wrap:anywhere;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--rim),0 18px 34px -24px var(--drop)}
 article>b{font-size:17px}
-.muted{color:var(--muted);font-size:13px}code{color:var(--mint);overflow-wrap:anywhere}
-#error{padding:12px;border-radius:14px;background:#ff5c8a22;border:1px solid var(--pink)}
-dialog{width:min(520px,calc(100% - 24px));color:var(--text);background:#19143a;border:1px solid var(--violet);border-radius:24px;padding:22px;box-shadow:0 0 60px #a78bfa55}
-dialog[open]{animation:enter .4s cubic-bezier(.2,.9,.3,1.3)}dialog::backdrop{background:#05030fbb;backdrop-filter:blur(6px)}dialog h2{margin:0;overflow-wrap:anywhere}dialog textarea{min-height:0}
-#toast{position:fixed;z-index:4;bottom:90px;left:16px;right:16px;max-width:400px;margin:auto;padding:13px;border-radius:16px;background:#fff;color:#120c2e;font-weight:600;text-align:center;animation:enter .35s}
+.muted{color:var(--ink2);font-size:13px}code{color:var(--accent);overflow-wrap:anywhere}
+#error{padding:12px;border-radius:14px;border:1px solid var(--danger);color:var(--danger)}
+dialog{width:min(520px,calc(100% - 24px));color:var(--ink);background:var(--surface);border:1px solid var(--line2);border-radius:24px;padding:22px;box-shadow:0 30px 60px -20px var(--drop)}
+dialog[open]{animation:enter .35s var(--ease)}dialog::backdrop{background:#0008;backdrop-filter:blur(6px)}dialog h2{margin:0;overflow-wrap:anywhere}dialog textarea{min-height:0}
+#toast{position:fixed;z-index:4;bottom:96px;left:16px;right:16px;max-width:400px;margin:auto;padding:13px;border-radius:999px;background:var(--ink);color:var(--page);font-weight:600;text-align:center;animation:enter .35s}
 #toast:empty{display:none}
 dialog #toast{position:static}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-
-body::before,body::after,h1,.primary,.logo::before,article{animation:none}
-nav{backdrop-filter:none;background:#151032}
+/* Hộp xác nhận: Lucian UX/UI Prompt #436, MIT License (c) 2026 Seokwoooo, https://lucianlabs.dev/uxui-prompt/#436 */
+#sure{width:min(296px,calc(100% - 24px));border-radius:20px;padding:22px 22px 20px}
+#sure[open]{animation:pop .55s var(--spring)}@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.9)}}
+#sure h2{font-size:17px}#sure p{margin:6px 0 20px;font-size:13px;color:var(--ink2);overflow-wrap:anywhere}#sure #toast{margin-top:12px}
+.ic{width:60px;height:60px;margin-bottom:16px;border-radius:18px;display:grid;place-items:center;color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)}
+.ic svg{width:38px;height:38px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ic .lid{transform-box:view-box;transform-origin:6px 9.5px}.ic .bd{transform-box:view-box;transform-origin:16px 27px}
+.ic .doc{opacity:0}.ic .doc path{fill:var(--surface);stroke-width:1.5}
+#sure.del .lid{animation:lid 1.25s cubic-bezier(.3,1.3,.5,1)}#sure.del .doc{animation:doc 1.25s cubic-bezier(.5,0,.6,1)}#sure.del .bd{animation:bd 1.25s ease-out}
+@keyframes lid{22%,58%{transform:rotate(-38deg)}74%{transform:rotate(7deg)}86%,100%{transform:none}}
+@keyframes doc{0%,14%{opacity:0;transform:translateY(-14px) rotate(-8deg)}26%{opacity:1;transform:translateY(-12px) rotate(-4deg)}52%{opacity:1;transform:translateY(9px)}60%,100%{opacity:1;transform:translateY(14px)}}
+@keyframes bd{0%,72%{transform:none}80%{transform:scale(1.07,.9)}90%{transform:scale(.97,1.04)}100%{transform:none}}
+#sure .row{flex-wrap:nowrap}#sure .row button{flex:1;border-radius:12px}
+#sureOk{background:#D9304A;color:#fff;border-color:transparent}
+/* Trang chủ */
+.lead{color:var(--ink2);margin:-6px 0 4px}
+.demo{margin:22px 0;padding:16px;border-radius:22px;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--rim),0 18px 34px -24px var(--drop)}
+.demo code{display:block;margin-top:6px;font:12px/1.7 ui-monospace,monospace}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:22px 0}
+.tiles div{padding:16px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
+.tiles p{margin:4px 0 0;font-size:13px;color:var(--ink2)}
+details{border-bottom:1px solid var(--line2);padding:13px 0}summary{cursor:pointer;font-weight:600}details p{color:var(--ink2);margin:8px 0 0}
+nav button{font-size:11px}
 </style>
 </head><body>
-<canvas id="sky" aria-hidden="true"></canvas>
+<div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
 <header><b class="logo">ScriptHost</b></header>
-<nav><i id="ink"></i><button data-tab="library">Thư viện</button><button data-tab="editor">Soạn</button><button data-tab="hook">Webhook</button><button data-tab="help">Hướng dẫn</button><button data-tab="settings">Cài đặt</button></nav>
+<nav><i id="ink"></i><button data-tab="home">Trang chủ</button><button data-tab="library">Thư viện</button><button data-tab="editor">Soạn</button><button data-tab="hook">Webhook</button><button data-tab="help">Hướng dẫn</button><button data-tab="settings">Cài đặt</button></nav>
 <main>
-<section id="library">
+<section id="home">
+  <h1>Lưu một lần,<br>chạy bằng một dòng.</h1>
+  <p class="lead">Kho script riêng của bạn: dán source, lấy loader, gửi cho người dùng. Không cần đăng nhập.</p>
+  <div class="row"><button type="button" class="primary" data-go="editor">Thêm script</button><button type="button" data-go="library">Mở thư viện</button></div>
+  <div class="demo"><span class="muted">Loader của bạn sẽ có dạng</span><code>loadstring(game:HttpGet("…/p/TOKEN"))()</code></div>
+  <div class="tiles">
+    <div><b>Khóa bằng key</b><p>Bật cho từng script, đặt hạn dùng và số lượt.</p></div>
+    <div><b>Báo về Discord</b><p>Nhận tin khi tạo, sửa, xóa hoặc tải script.</p></div>
+    <div><b>Che source Lua</b><p>Source được bọc mã hóa cơ bản ở mỗi lượt tải.</p></div>
+  </div>
+  <details><summary>Mất mã kho thì sao?</summary><p>Bạn sẽ mất quyền sửa. Hãy sao chép mã ở tab Cài đặt và cất kỹ.</p></details>
+  <details><summary>Che source có an toàn tuyệt đối không?</summary><p>Không. Nó chỉ chống xem trực tiếp, người cố tình phân tích vẫn lấy được.</p></details>
+  <details><summary>Sửa script có phải đổi loader không?</summary><p>Không. Link giữ nguyên cho tới khi bạn bấm Đổi link.</p></details>
+</section>
+<section id="library" hidden>
   <h1>Kho script<br>của bạn</h1>
   <div class="stats"><p><b id="total">0</b>script</p><p><b id="views">0</b>lượt tải</p></div>
   <p id="error" role="alert" hidden></p>
@@ -68,7 +113,7 @@ nav{backdrop-filter:none;background:#151032}
     <label class="file">Chọn file từ máy<input type="file" id="file"></label>
     <label>Source <span id="size" class="muted">0 KB / 2 MB</span><div id="meter"><i></i></div><textarea wrap="off" id="content" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" required></textarea></label>
     <div class="row" id="bigTools" hidden><button type="button" id="clearBig">Xóa code này</button></div>
-    <div class="row"><button class="primary">Lưu script</button><button type="button" id="cancel">Làm mới</button></div>
+    <div class="row"><button class="morph"><span class="txt">Lưu script</span><span class="spin" aria-hidden="true"></span><span class="done" aria-hidden="true"><b>✓</b>Đã lưu</span></button><button type="button" id="cancel">Làm mới</button></div>
   </form>
 </section>
 <section id="hook" hidden>
@@ -81,7 +126,7 @@ nav{backdrop-filter:none;background:#151032}
       <label><input type="checkbox" name="ev" value="delete">Xóa script</label>
       <label><input type="checkbox" name="ev" value="load">Script được tải (tối đa 1 lần/phút)</label>
     </fieldset>
-    <div class="row"><button class="primary">Lưu webhook</button><button type="button" id="hookTest">Gửi thử</button></div>
+    <div class="row"><button class="morph"><span class="txt">Lưu webhook</span><span class="spin" aria-hidden="true"></span><span class="done" aria-hidden="true"><b>✓</b>Đã lưu</span></button><button type="button" id="hookTest">Gửi thử</button></div>
   </form>
 </section>
 <section id="help" hidden>
@@ -113,10 +158,15 @@ nav{backdrop-filter:none;background:#151032}
     <input id="keyNote" placeholder="Ghi chú (vd: tên khách)" style="flex:2 1 140px">
     <input id="keyDays" type="number" min="0" placeholder="Số ngày (0=vô hạn)" style="flex:1 1 100px">
     <input id="keyMax" type="number" min="0" placeholder="Số lượt (0=vô hạn)" style="flex:1 1 100px">
-    <button class="primary">Tạo key</button>
+    <button class="morph"><span class="txt">Tạo key</span><span class="spin" aria-hidden="true"></span><span class="done" aria-hidden="true"><b>✓</b>Đã tạo</span></button>
   </form>
   <div id="keyList"></div>
   <div class="row"><button type="button" id="keysClose">Đóng</button></div>
+</dialog>
+<dialog id="sure" role="alertdialog" aria-labelledby="sureTitle" aria-describedby="sureText">
+  <div class="ic" id="sureIcon" aria-hidden="true"><svg viewBox="0 0 32 32"><defs><clipPath id="binClip"><rect x="-10" y="-30" width="52" height="40.5"/></clipPath></defs><g clip-path="url(#binClip)"><g class="doc"><path d="M12.5 -1.5h5l3 3v8h-8z"/><path d="M14.5 3.5h3.5M14.5 6h3.5"/></g></g><g class="lid"><path d="M5.5 9.5h21M12.5 9V7A1.5 1.5 0 0 1 14 5.500h4A1.500 1.500 0 0 1 19.500 7v2"/></g><g class="bd"><path d="M8 10.500l1.300 14.600a2.400 2.400 0 0 0 2.400 2.200h8.600a2.400 2.400 0 0 0 2.400-2.200L24 10.500M13.500 15v7.500M18.500 15v7.500"/></g></svg></div>
+  <h2 id="sureTitle"></h2><p id="sureText"></p>
+  <div class="row"><button type="button" id="sureNo" autofocus>Hủy</button><button type="button" id="sureOk"></button></div>
 </dialog>
 <div id="toast" role="status"></div>
 <script>
@@ -126,7 +176,7 @@ let key, scripts = [], editing = "", timer;
 try { key = localStorage.getItem("shm_key") || newKey(); localStorage.setItem("shm_key", key); }
 catch { key = newKey(); setTimeout(() => toast("Trình duyệt không lưu được mã kho. Hãy sao chép mã ở Cài đặt."), 500); }
 
-function toast(text) { ($("sheet").open ? $("sheet") : document.body).append($("toast")); $("toast").textContent = text; clearTimeout(timer); timer = setTimeout(() => $("toast").textContent = "", 3500); }
+function toast(text) { ([$("sure"), $("sheet"), $("keysDlg")].find(d => d.open) || document.body).append($("toast")); $("toast").textContent = text; clearTimeout(timer); timer = setTimeout(() => $("toast").textContent = "", 3500); }
 async function api(path, method = "GET", body) {
   const stop = new AbortController(); setTimeout(() => stop.abort(), 30000);
   const res = await fetch("/api/" + path, { signal: stop.signal, method, headers: { "Content-Type": "application/json", "X-Owner-Key": key }, body: body && JSON.stringify(body) });
@@ -139,9 +189,18 @@ const run = fn => async e => {
   const b = e?.submitter || e?.currentTarget;
   if (b?.classList.contains("busy")) return;
   b?.classList.add("busy");
-  try { await fn(b); } catch (err) { toast(err.message); }
+  const morph = b?.classList.contains("morph");
+  if (morph) { clearTimeout(b.reset); b.dataset.state = "load"; }
+  try {
+    await fn(b);
+    if (morph) done(b);
+  } catch (err) { if (morph) delete b.dataset.state; toast(err.message); }
   finally { b?.classList.remove("busy"); }
 };
+function done(b) {
+  b.dataset.state = "ok";
+  clearTimeout(b.reset); b.reset = setTimeout(() => delete b.dataset.state, 2000);
+}
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); }
   catch {
@@ -150,18 +209,38 @@ async function copy(text) {
     const done = document.execCommand("copy"); t.remove();
     if (!done) return toast("Máy chặn sao chép. Nhấn giữ đoạn chữ để copy.");
   }
-  toast("Đã sao chép"); burst();
+  toast("Đã sao chép");
 }
 function show(title, text) {
   $("sheetTitle").textContent = title; $("sheetText").value = text;
   if (!$("sheet").open) $("sheet").showModal();
 }
-// Nút xác nhận 2 lần chạm, thay cho confirm() hay bị trình duyệt trong app chặn.
-function sure(b) {
-  if (b.dataset.sure) return true;
-  const label = b.textContent; b.dataset.sure = 1; b.textContent = "Chạm lần nữa";
-  setTimeout(() => { delete b.dataset.sure; b.textContent = label; }, 3000);
-  return false;
+// Hộp xác nhận. Hoạt ảnh xóa chỉ chạy sau khi máy chủ báo thành công; lỗi thì hộp vẫn mở để thử lại.
+function ask({ title, text, ok, bin = true }, action) {
+  const d = $("sure"), yes = $("sureOk"), no = $("sureNo");
+  $("sureTitle").textContent = title; $("sureText").textContent = text; yes.textContent = ok;
+  $("sureIcon").hidden = !bin; d.classList.remove("del");
+  yes.disabled = no.disabled = false; yes.classList.remove("busy");
+  let working = false;
+  return new Promise(resolve => {
+    let result = false;
+    no.onclick = () => d.close();
+    d.oncancel = e => { if (working) e.preventDefault(); };
+    d.onclose = () => resolve(result);
+    yes.onclick = async () => {
+      working = true; yes.disabled = no.disabled = true; yes.classList.add("busy");
+      try {
+        await action();
+        result = true; yes.classList.remove("busy");
+        if (bin && !matchMedia("(prefers-reduced-motion: reduce)").matches) { d.classList.add("del"); await new Promise(r => setTimeout(r, 1350)); }
+        d.close();
+      } catch (err) {
+        working = false; yes.disabled = no.disabled = false; yes.classList.remove("busy");
+        toast(err.message);
+      }
+    };
+    d.showModal();
+  });
 }
 function tab(name) {
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== name);
@@ -192,10 +271,13 @@ function render() {
     });
     button("Sửa", async () => open((await api(`scripts/${s.id}`)).script));
     button("Key", () => openKeys(s));
-    button("Đổi link", async b => { if (sure(b)) await loader(true); });
-    button("Xóa", async b => {
-      if (!sure(b)) return;
-      await api(`scripts/${s.id}`, "DELETE");
+    button("Đổi link", async () => {
+      const yes = await ask({ title: "Đổi link script?", text: `Loader cũ của “${s.title}” sẽ ngừng hoạt động.`, ok: "Đổi link", bin: false }, () => link(true));
+      if (yes) await loader();
+    });
+    button("Xóa", async () => {
+      const yes = await ask({ title: "Xóa script này?", text: `“${s.title}” sẽ bị xóa. Không thể hoàn tác.`, ok: "Xóa" }, () => api(`scripts/${s.id}`, "DELETE"));
+      if (!yes) return;
       if (editing === s.id) open();
       tab("library"); await refresh();
     });
@@ -225,9 +307,14 @@ function open(script) {
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => tab(b.dataset.tab));
 $("search").oninput = render;
 $("cancel").onclick = () => open();
-$("form").onsubmit = run(async () => {
-  await api(editing ? `scripts/${editing}` : "scripts", editing ? "PUT" : "POST", { title: $("name").value, language: $("language").value, content: source() });
-  open(); tab("library"); await refresh(); toast("Đã lưu script"); burst();
+$("form").onsubmit = run(async b => {
+  $("form").inert = true; // không cho sửa trong lúc lưu, tránh mất chữ khi form được làm mới
+  try {
+    await api(editing ? `scripts/${editing}` : "scripts", editing ? "PUT" : "POST", { title: $("name").value, language: $("language").value, content: source() });
+    done(b); toast("Đã lưu script");
+    await new Promise(r => setTimeout(r, 900));
+    open(); tab("library"); await refresh();
+  } finally { $("form").inert = false; }
 });
 const boxes = [...document.querySelectorAll("[name=ev]")];
 $("hookForm").onsubmit = run(async () => {
@@ -236,11 +323,12 @@ $("hookForm").onsubmit = run(async () => {
 });
 $("hookTest").onclick = run(async () => { await api("webhook/test", "POST"); toast("Đã gửi thử"); });
 $("copyKey").onclick = () => copy(key);
-$("useKey").onclick = run(async b => {
+$("useKey").onclick = run(async () => {
   const value = $("importKey").value.trim();
   if (!/^[a-f0-9]{64}$/.test(value)) throw new Error("Mã kho phải gồm 64 ký tự");
-  if (!sure(b)) return;
-  localStorage.setItem("shm_key", value); location.reload();
+  await ask({ title: "Chuyển sang kho khác?", text: "Hãy sao lưu mã kho hiện tại trước, nếu không bạn sẽ mất quyền sửa kho này.", ok: "Chuyển kho", bin: false }, () => {
+    localStorage.setItem("shm_key", value); location.reload();
+  });
 });
 
 $("sheetCopy").onclick = () => copy($("sheetText").value);
@@ -264,7 +352,10 @@ async function renderKeys() {
     const row = el("div", "", "row");
     const info = el("div", `${k.value}${k.note ? " — " + k.note : ""} · ${k.uses}${k.max_uses ? "/" + k.max_uses : ""} lượt${k.expires_at ? " · hết hạn " + new Date(k.expires_at).toLocaleDateString() : ""}${k.revoked ? " · ĐÃ THU HỒI" : ""}`, "muted");
     const del = el("button", "Thu hồi");
-    del.onclick = run(async b => { if (!sure(b)) return; await api(`scripts/${keysScript.id}/keys/${k.id}`, "DELETE"); await renderKeys(); });
+    del.onclick = run(async () => {
+      const yes = await ask({ title: "Thu hồi key này?", text: `${k.value} sẽ không dùng được nữa.`, ok: "Thu hồi" }, () => api(`scripts/${keysScript.id}/keys/${k.id}`, "DELETE"));
+      if (yes) await renderKeys();
+    });
     row.append(info, del);
     return row;
   }) : [el("p", "Chưa có key nào.", "muted")]));
@@ -324,44 +415,8 @@ function count(node, to) {
   };
   requestAnimationFrame(step);
 }
-const sky = $("sky"), ctx = sky.getContext("2d"), mouse = { x: -999, y: -999 };
-let last = 0, sparks = [], point = { x: innerWidth / 2, y: innerHeight / 2 };
-const resize = () => { sky.width = innerWidth; sky.height = innerHeight; if (calm) draw(); };
-const stars = Array.from({ length: 24 }, () => ({ x: Math.random(), y: Math.random(), vx: (Math.random() - .5) / 4000, vy: (Math.random() - .5) / 4000 }));
-function draw(now = 0) {
-  if (!calm) requestAnimationFrame(draw);
-  if (now && (now - last < 33 || document.hidden || !$("editor").hidden)) return;
-  last = now;
-  ctx.clearRect(0, 0, sky.width, sky.height);
-  const pts = stars.map(s => {
-    s.x = (s.x + s.vx + 1) % 1; s.y = (s.y + s.vy + 1) % 1;
-    return { x: s.x * sky.width, y: s.y * sky.height };
-  });
-  pts.forEach((a, i) => {
-    ctx.fillStyle = "#9db4ff99"; ctx.fillRect(a.x, a.y, 2, 2);
-    for (const b of [...pts.slice(i + 1), mouse]) {
-      const d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (d < 110) { ctx.strokeStyle = `rgba(140,150,255,${(1 - d / 110) * .35})`; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
-    }
-  });
-  sparks = sparks.filter(p => p.life-- > 0);
-  for (const p of sparks) { p.x += p.vx; p.y += p.vy; p.vy += .12; ctx.globalAlpha = p.life / 60; ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, 5, 5); }
-  ctx.globalAlpha = 1;
-}
-function burst() {
-  if (calm) return;
-  for (let i = 0; i < 70; i++) sparks.push({ ...point, vx: (Math.random() - .5) * 9, vy: Math.random() * -8, life: 60, c: ["#6ff7d0", "#a78bfa", "#ff8fd1", "#ffd36e"][i % 4] });
-}
-addEventListener("resize", resize);
-addEventListener("pointerdown", e => point = { x: e.clientX, y: e.clientY });
-addEventListener("pointermove", e => {
-  mouse.x = e.clientX; mouse.y = e.clientY;
-  const card = e.target.closest?.("article");
-  if (card) { const r = card.getBoundingClientRect(); card.style.setProperty("--x", e.clientX - r.left + "px"); card.style.setProperty("--y", e.clientY - r.top + "px"); }
-});
-resize(); if (!calm) draw();
-
-tab("library");
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => tab(b.dataset.go));
+tab("home");
 run(async () => {
   try {
     await refresh();
