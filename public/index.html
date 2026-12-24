@@ -149,7 +149,7 @@ nav button{font-size:11px}
 </section>
 </main>
 <dialog id="sheet"><h2 id="sheetTitle"></h2><textarea id="sheetText" readonly rows="4"></textarea>
-  <div class="row"><button id="sheetCopy" class="primary">Sao chép loader</button><button id="sheetClose">Đóng</button></div></dialog>
+  <div class="row"><button id="sheetCopy" class="primary">Sao chép</button><button id="sheetClose">Đóng</button></div></dialog>
 <dialog id="keysDlg">
   <h2 id="keysTitle"></h2>
   <label><input type="checkbox" id="reqKey">Bắt buộc nhập key khi tải script</label>
@@ -160,6 +160,12 @@ nav button{font-size:11px}
     <input id="keyMax" type="number" min="0" placeholder="Số lượt (0=vô hạn)" style="flex:1 1 100px">
     <button class="morph"><span class="txt">Tạo key</span><span class="spin" aria-hidden="true"></span><span class="done" aria-hidden="true"><b>✓</b>Đã tạo</span></button>
   </form>
+  <form id="gateForm">
+    <label>API rút gọn link (bắt buộc vượt link; để trống là lấy key thẳng)<input id="shortener" type="url" placeholder="https://…/api?api=TOKEN&url={url}" autocomplete="off"></label>
+    <label>Key tự lấy dùng được bao nhiêu giờ<input id="keyHours" type="number" min="1" max="8760"></label>
+    <div class="row"><button>Lưu cài đặt get link</button></div>
+  </form>
+  <div class="row"><button type="button" class="primary" id="uiCode">Tạo code UI huyphamkey</button></div>
   <div id="keyList"></div>
   <div class="row"><button type="button" id="keysClose">Đóng</button></div>
 </dialog>
@@ -342,6 +348,8 @@ async function openKeys(s) {
   $("keyLink").hidden = !s.require_key;
   $("keyLinkText").textContent = `${location.origin}/k/${s.slug}`;
   $("keyForm").reset();
+  $("shortener").value = s.shortener || "";
+  $("keyHours").value = s.key_hours || 168;
   if (!$("keysDlg").open) $("keysDlg").showModal();
   await renderKeys();
 }
@@ -376,6 +384,22 @@ $("keyForm").onsubmit = run(async () => {
   await renderKeys();
   toast("Đã tạo key");
 });
+$("gateForm").onsubmit = run(async () => {
+  const data = { shortener: $("shortener").value.trim(), key_hours: +$("keyHours").value || 168 };
+  await api(`scripts/${keysScript.id}/getkey`, "POST", data);
+  Object.assign(keysScript, data);
+  toast("Đã lưu cài đặt get link");
+});
+$("uiCode").onclick = run(async () => {
+  const s = keysScript;
+  if (!s.require_key) {
+    await api(`scripts/${s.id}/require-key`, "POST", { enabled: true });
+    s.require_key = true; $("reqKey").checked = true; $("keyLink").hidden = false;
+    await renderKeys();
+  }
+  if (!s.access_token) s.access_token = (await api(`scripts/${s.id}/link`, "POST", {})).token;
+  show(`huyphamkey: ${s.title}`, huyphamKey(`${location.origin}/p/${s.access_token}`, `${location.origin}/k/${s.slug}`, s.slug));
+});
 $("keysClose").onclick = () => $("keysDlg").close();
 function size() {
   const n = new Blob([source()]).size;
@@ -403,6 +427,100 @@ $("file").onchange = run(async () => {
     toast(`Đã nạp ${f.name}`);
   } finally { $("file").value = ""; }
 });
+
+// Sinh code UI key cho Roblox
+function huyphamKey(scriptUrl, keyUrl, slug) {
+  return `-- huyphamkey
+if not game:IsLoaded() then game.Loaded:Wait() end
+
+local SCRIPT_URL = "${scriptUrl}"
+local KEY_URL = "${keyUrl}"
+local SAVE = "huyphamkey_${slug}.txt"
+
+local function load(key)
+  local ok, body = pcall(function() return game:HttpGet(SCRIPT_URL .. "?key=" .. key) end)
+  if not ok then return nil end
+  return (loadstring(body))
+end
+
+local function clean(text)
+  local key = string.upper((string.gsub(text or "", "%s", "")))
+  if string.match(key, "^%w%w%w%w%-%w%w%w%w%-%w%w%w%w%-%w%w%w%w$") then return key end
+end
+
+if isfile and isfile(SAVE) then
+  local key = clean(readfile(SAVE))
+  local fn = key and load(key)
+  if fn then fn() return end
+  if delfile then delfile(SAVE) end
+end
+
+local parent = (gethui and gethui()) or game:GetService("CoreGui")
+local old = parent:FindFirstChild("huyphamkey")
+if old then old:Destroy() end
+
+local function new(class, props, into, radius)
+  local o = Instance.new(class)
+  for k, v in pairs(props) do o[k] = v end
+  o.Parent = into
+  if radius then
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, radius)
+    c.Parent = o
+  end
+  return o
+end
+
+local rgb = Color3.fromRGB
+local ink, accent, dark = rgb(244, 240, 232), rgb(183, 164, 255), rgb(11, 12, 18)
+
+local gui = new("ScreenGui", { Name = "huyphamkey", ResetOnSpawn = false }, parent)
+local card = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(320, 250), BackgroundColor3 = rgb(19, 20, 28), BorderSizePixel = 0 }, gui, 20)
+new("UIStroke", { Color = accent, Transparency = 0.7 }, card)
+
+local function text(class, props, radius)
+  props.Font = props.Font or Enum.Font.GothamMedium
+  props.TextSize = props.TextSize or 14
+  props.TextColor3 = props.TextColor3 or ink
+  props.BorderSizePixel = 0
+  return new(class, props, card, radius)
+end
+
+text("TextLabel", { Text = "huyphamkey", Font = Enum.Font.GothamBold, TextSize = 22, BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 16), Size = UDim2.fromOffset(240, 28), TextXAlignment = Enum.TextXAlignment.Left })
+local close = text("TextButton", { Text = "X", BackgroundTransparency = 1, Position = UDim2.new(1, -44, 0, 14), Size = UDim2.fromOffset(30, 30) })
+local status = text("TextLabel", { Text = "Bấm Get link để lấy key", BackgroundTransparency = 1, TextTransparency = 0.3, TextWrapped = true, Position = UDim2.fromOffset(20, 52), Size = UDim2.new(1, -40, 0, 36) })
+local box = text("TextBox", { Text = "", PlaceholderText = "Dán key vào đây", ClearTextOnFocus = false, BackgroundColor3 = rgb(37, 38, 50), Position = UDim2.fromOffset(20, 96), Size = UDim2.new(1, -40, 0, 42) }, 12)
+local submit = text("TextButton", { Text = "Xác nhận", BackgroundColor3 = accent, TextColor3 = dark, Position = UDim2.fromOffset(20, 148), Size = UDim2.new(1, -40, 0, 40) }, 20)
+local get = text("TextButton", { Text = "Get link", BackgroundColor3 = rgb(37, 38, 50), Position = UDim2.fromOffset(20, 196), Size = UDim2.new(1, -40, 0, 40) }, 20)
+
+close.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+get.MouseButton1Click:Connect(function()
+  if setclipboard then
+    setclipboard(KEY_URL)
+    status.Text = "Đã copy link. Dán vào trình duyệt để lấy key."
+  else
+    box.Text = KEY_URL
+    status.Text = "Hãy copy link trong ô bên dưới."
+  end
+end)
+
+local busy = false
+submit.MouseButton1Click:Connect(function()
+  if busy then return end
+  local key = clean(box.Text)
+  if not key then status.Text = "Key sai định dạng." return end
+  busy = true
+  status.Text = "Đang kiểm tra..."
+  local fn = load(key)
+  busy = false
+  if not fn then status.Text = "Key không đúng, hết hạn, hoặc lỗi mạng." return end
+  if writefile then writefile(SAVE, key) end
+  gui:Destroy()
+  fn()
+end)
+`;
+}
 
 // Hiệu ứng
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
