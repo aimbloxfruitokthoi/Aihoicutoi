@@ -10,14 +10,15 @@ export default {
     const path = url.pathname;
 
     try {
-      const needsDb = path.startsWith("/api/") || path.startsWith("/p/") || path.startsWith("/k/");
+      const needsDb = path.startsWith("/api/") || path.startsWith("/p/") || path.startsWith("/k/") || path.startsWith("/s/");
       if (needsDb && !env.DB) return json({ error: "Worker chưa gắn D1 với tên DB" }, 503);
       if (needsDb) await ensureSchema(env.DB);
       if (path.startsWith("/api/public/")) return await publicApiRouter(request, env, ctx, url);
       if (path.startsWith("/api/")) return await apiRouter(request, env, ctx, url);
       if (path.startsWith("/p/")) return await privateScript(request, env, ctx, path.slice(3));
       if (path.startsWith("/k/")) return await publicKeyPage(request, env, path.slice(3));
-      if (path === "/health") return json({ ok: true, service: "script-hosting-manager" });
+      if (path.startsWith("/s/")) return await bypassPage(request, env, path.slice(3));
+      if (path === "/health") return json({ ok: true, service: "huy-pham" });
 
       return env.ASSETS.fetch(request);
     } catch (error) {
@@ -119,7 +120,7 @@ async function apiRouter(request, env, ctx, url) {
   if (match[2] === "/getkey" && method === "POST") {
     const body = await readJson(request);
     const shortener = cleanText(body?.shortener, 500);
-    if (shortener && !(shortener.startsWith("https://") && shortener.includes("{url}"))) return json({ error: "API rút gọn phải bắt đầu bằng https:// và có {url}" }, 400);
+    if (shortener && shortener !== "internal" && !(shortener.startsWith("https://") && shortener.includes("{url}"))) return json({ error: "API rút gọn phải là 'internal' hoặc bắt đầu bằng https:// và có {url}" }, 400);
     const hours = Math.max(1, Math.min(8760, Math.floor(Number(body?.key_hours)) || 168));
     await db.prepare("UPDATE scripts SET shortener = ?, key_hours = ? WHERE id = ?").bind(shortener || null, hours, row.id).run();
     return json({ ok: true });
@@ -219,6 +220,7 @@ function ensureSchema(db) {
     await db.prepare("CREATE TABLE IF NOT EXISTS webhooks (owner TEXT PRIMARY KEY, url TEXT NOT NULL, events TEXT NOT NULL)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS keys (id TEXT PRIMARY KEY, script_id TEXT NOT NULL, value TEXT NOT NULL UNIQUE, note TEXT, visitor TEXT, max_uses INTEGER NOT NULL DEFAULT 0, uses INTEGER NOT NULL DEFAULT 0, expires_at TEXT, revoked INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, script_id TEXT NOT NULL, visitor TEXT NOT NULL, url TEXT NOT NULL, created INTEGER NOT NULL)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS shortlinks (code TEXT PRIMARY KEY, target TEXT NOT NULL, wait_seconds INTEGER NOT NULL DEFAULT 6, hits INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)").run();
     await db.prepare("CREATE INDEX IF NOT EXISTS idx_keys_script ON keys(script_id)").run();
     await db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_keys_visitor ON keys(script_id, visitor)").run();
   })().catch(e => { ready = null; throw e; });
@@ -300,6 +302,51 @@ async function shorten(template, target) {
   } catch { return null; }
 }
 
+const SHORT_ALPHABET = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789"; // bỏ ký tự dễ nhầm (0/O, 1/l/I)
+
+// Tự tạo link rút gọn trỏ về trang /s/<code> (trang vượt link cùng host, không cần API ngoài).
+async function createShortLink(db, target, origin, waitSeconds = 6) {
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  const code = Array.from(bytes, b => SHORT_ALPHABET[b % SHORT_ALPHABET.length]).join("");
+  await db.prepare("INSERT INTO shortlinks (code, target, wait_seconds, hits, created_at) VALUES (?, ?, ?, 0, ?)")
+    .bind(code, target, Math.max(1, Math.min(60, waitSeconds)), new Date().toISOString()).run();
+  return `${origin}/s/${code}`;
+}
+
+// Trang vượt link: đếm ngược rồi hiện nút đi tiếp tới đích đã lưu. Không phụ thuộc dịch vụ rút gọn ngoài.
+async function bypassPage(request, env, code) {
+  if (!/^[A-Za-z0-9]{6,12}$/.test(code)) return new Response("Not found", { status: 404 });
+  const row = await env.DB.prepare("SELECT target, wait_seconds FROM shortlinks WHERE code = ?").bind(code).first();
+  if (!row) return new Response("Link không tồn tại hoặc đã hết hạn", { status: 404 });
+  if (request.method === "GET") env.DB.prepare("UPDATE shortlinks SET hits = hits + 1 WHERE code = ?").bind(code).run().catch(() => {});
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const html = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đang chuyển hướng — Huy Pham</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#07080D;color:#F4F0E8;font:16px/1.6 system-ui,sans-serif;padding:20px}
+main{max-width:420px;width:100%;background:#13141C;border-radius:24px;padding:28px;border:1px solid rgba(255,255,255,.1);text-align:center}
+h1{font-size:20px;margin:0 0 6px}p{color:rgba(244,240,232,.68);margin:0 0 20px}
+#ring{width:72px;height:72px;border-radius:50%;margin:0 auto 18px;background:conic-gradient(#B7A4FF calc(var(--p)*1%),rgba(255,255,255,.12) 0);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px}
+#ring span{background:#13141C;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+a#go{display:block;width:100%;padding:16px;border-radius:999px;border:0;font:inherit;font-weight:700;background:#B7A4FF;color:#0B0C12;text-decoration:none;opacity:.4;pointer-events:none;transition:opacity .3s}
+a#go.ready{opacity:1;pointer-events:auto}
+</style></head><body><main>
+<div id="ring" style="--p:0"><span id="n">${esc(row.wait_seconds)}</span></div>
+<h1>Huy Pham</h1>
+<p>Vui lòng chờ, link của bạn sẽ sẵn sàng trong giây lát.</p>
+<a id="go" href="${esc(row.target)}">Tiếp tục</a>
+</main>
+<script>
+let left=${Number(row.wait_seconds) || 6};const total=left;
+const ring=document.getElementById("ring"),n=document.getElementById("n"),go=document.getElementById("go");
+const tick=()=>{left--;n.textContent=Math.max(left,0);ring.style.setProperty("--p",Math.round((total-left)/total*100));
+  if(left<=0){clearInterval(t);go.classList.add("ready");n.textContent="✓"}};
+const t=setInterval(tick,1000);
+</script>
+</body></html>`;
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+}
+
 async function publicApiRouter(request, env, ctx, url) {
   const m = url.pathname.match(/^\/api\/public\/([a-z0-9]{1,16})\/(key|start)$/i);
   if (!m || request.method !== "POST") return json({ error: "Not found" }, 404);
@@ -322,7 +369,10 @@ async function publicApiRouter(request, env, ctx, url) {
       const old = await db.prepare("SELECT url FROM tickets WHERE script_id = ? AND visitor = ?").bind(script.id, visitor).first();
       if (old) return json({ url: old.url });
       const ticket = randomToken();
-      const link = await shorten(script.shortener, `${url.origin}/k/${m[1]}?ticket=${ticket}`);
+      const target = `${url.origin}/k/${m[1]}?ticket=${ticket}`;
+      const link = script.shortener === "internal"
+        ? await createShortLink(db, target, url.origin)
+        : await shorten(script.shortener, target);
       if (!link) return json({ error: "Không tạo được link, hãy báo chủ script" }, 502);
       await db.prepare("INSERT INTO tickets (id, script_id, visitor, url, created) VALUES (?, ?, ?, ?, ?)").bind(ticket, script.id, visitor, link, t).run();
       return json({ url: link });
