@@ -2,79 +2,31 @@
 <html lang="vi"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Huy Pham</title><style>
-/* === Huy Pham — Red Noir theme (dựa theo mẫu "red noir" của người dùng) === */
-@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Manrope:wght@400;600;700;800&display=swap");
-:root{
-  color-scheme:dark;
-  --page:#07080D;--surface:#13141C;--surface2:#1A1B25;
-  --ink:#F4F0E8;--ink2:rgba(244,240,232,.64);
-  --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);
-  --accent:#EF233C;--accent2:#ff5169;--soft:rgba(239,35,60,.14);--accent-ink:#fff;
-  --mint:#7EE8C0;--danger:#FFB020;
-  --glass:rgba(255,255,255,.05);--g1:rgba(255,255,255,.14);--g2:rgba(255,255,255,.02);--g3:rgba(255,255,255,.08);
-  --hi:rgba(255,255,255,.35);--rim:rgba(255,255,255,.14);--drop:rgba(0,0,0,.8);--blob:.5;
-  --ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.45,.64,1)
-}
-@keyframes border-spin{from{--ga:0deg}to{--ga:360deg}}
-@property --ga{syntax:"<angle>";initial-value:0deg;inherits:false}
+/* Phong cách nút: Lucian UX/UI Prompt #001, MIT License (c) 2026 Seokwoooo, https://lucianlabs.dev/uxui-prompt/#001 */
+@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap");
+:root{color-scheme:light;--page:#F4F2EE;--surface:#fff;--surface2:#F5F3EF;--ink:#16151B;--ink2:#57535F;--line:rgba(22,21,27,.09);--line2:rgba(22,21,27,.17);--accent:#6A57F2;--soft:rgba(106,87,242,.12);--accent-ink:#fff;--mint:#119C72;--danger:#D93A55;--glass:rgba(255,255,255,.58);--g1:rgba(255,255,255,.66);--g2:rgba(255,255,255,.16);--g3:rgba(255,255,255,.4);--hi:rgba(255,255,255,.95);--rim:rgba(255,255,255,.65);--drop:rgba(70,48,160,.42);--blob:.45;--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.45,.64,1)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#07080D;--surface:#13141C;--surface2:#1A1B25;--ink:#F4F0E8;--ink2:rgba(244,240,232,.68);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);--accent:#B7A4FF;--soft:rgba(183,164,255,.15);--accent-ink:#0B0C12;--mint:#7EE8C0;--danger:#FF7D8C;--glass:rgba(255,255,255,.07);--g1:rgba(255,255,255,.2);--g2:rgba(255,255,255,.03);--g3:rgba(255,255,255,.1);--hi:rgba(255,255,255,.5);--rim:rgba(255,255,255,.16);--drop:rgba(0,0,0,.75);--blob:.4}}
 *{box-sizing:border-box}[hidden]{display:none!important}
-html{background:var(--page)}
-body{margin:0;min-height:100vh;background:var(--page);color:var(--ink);font:15px/1.55 "Be Vietnam Pro",system-ui,sans-serif;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;position:relative}
-body::before{content:"";position:fixed;inset:0;z-index:-2;background:
-  radial-gradient(900px 600px at 50% -10%,rgba(239,35,60,.16),transparent 70%),
-  linear-gradient(180deg,#140507,var(--page) 55%);}
-body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
-  background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
-  background-size:36px 36px;
-  mask-image:radial-gradient(circle at 50% 0%,black 0%,transparent 65%);}
+body{margin:0;min-height:100vh;background:var(--page);color:var(--ink);font:15px/1.55 "Be Vietnam Pro",system-ui,sans-serif;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 .blobs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.blobs i{position:absolute;border-radius:50%;filter:blur(70px);opacity:var(--blob)}
-.blobs i:nth-child(1){left:-70px;top:-40px;width:280px;height:240px;background:#EF233C}
-.blobs i:nth-child(2){right:-90px;top:35%;width:300px;height:230px;background:#7a1020}
-.blobs i:nth-child(3){left:20%;bottom:-70px;width:220px;height:220px;background:#ef233c}
-main{max-width:720px;margin:0 0 0 76px;padding:16px 18px 60px}
-@media(min-width:760px){main{margin-left:84px}}
-@media(max-width:420px){.rail{--rw:60px;left:6px;top:6px;bottom:6px;padding:10px 6px;padding-top:calc(10px + env(safe-area-inset-top))}main{margin-left:60px;padding:14px 12px 60px}#toast{left:72px}}
-.logo{font-family:"Manrope",sans-serif;font-weight:800;font-size:16px;letter-spacing:-.02em;display:inline-flex;align-items:center;white-space:nowrap;opacity:0;transition:opacity .2s}
-.logo::before{content:"";display:inline-block;width:12px;height:12px;margin-right:9px;border-radius:3px;transform:rotate(45deg);background:var(--accent);box-shadow:0 0 16px -2px var(--accent);flex:none}
-.rail.open .logo{opacity:1;transition:opacity .3s .15s}
-h1{font-family:"Manrope",sans-serif;font-size:clamp(30px,9vw,46px);line-height:1.1;font-weight:800;letter-spacing:-.035em;margin:8px 0 18px;
-  background:linear-gradient(180deg,#fff,rgba(244,240,232,.55));-webkit-background-clip:text;background-clip:text;color:transparent}
+.blobs i{position:absolute;border-radius:50%;filter:blur(60px);opacity:var(--blob)}
+.blobs i:nth-child(1){left:-60px;top:40px;width:260px;height:220px;background:#8B6CFF}
+.blobs i:nth-child(2){right:-80px;top:45%;width:280px;height:210px;background:#33B6FF}
+.blobs i:nth-child(3){left:30%;bottom:-60px;width:200px;height:200px;background:#3BE0B0}
+header,main{max-width:720px;margin:auto;padding:16px 18px}main{padding-bottom:120px}
+.logo{font-weight:800;font-size:17px}.logo::before{content:"";display:inline-block;width:12px;height:12px;margin-right:9px;border-radius:50%;background:var(--accent)}
+h1{font-size:clamp(30px,9vw,46px);line-height:1.14;font-weight:800;letter-spacing:-.035em;margin:8px 0 18px}
 section:not([hidden]){animation:enter .45s var(--ease)}
 @keyframes enter{from{opacity:0;transform:translateY(14px)}}
 @keyframes spin{to{rotate:360deg}}
-.stats{display:flex;gap:36px;color:var(--ink2)}.stats p{margin:0 0 18px}.stats b{display:block;font-family:"Manrope",sans-serif;font-size:34px;line-height:1.2;color:var(--ink)}
-/* Rail điều hướng — thu gọn chỉ icon, bấm nút mũi tên để mở rộng thấy chữ, đè lên nội dung chứ không đẩy layout */
-.rail{--rw:76px;position:fixed;z-index:20;left:8px;top:8px;bottom:8px;width:var(--rw);padding:14px 8px;border-radius:26px;background:rgba(10,8,10,.86);border:1px solid var(--line2);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 18px 40px -18px var(--drop),0 0 0 1px rgba(239,35,60,.08);display:flex;flex-direction:column;overflow:hidden;transition:width .5s var(--spring);padding-top:calc(14px + env(safe-area-inset-top))}
-.rail.open{--rw:208px}
-.rail-top{display:flex;align-items:center;gap:0;height:38px;margin:2px 0 14px;padding-left:6px}
-.rail-tog{position:absolute;right:-1px;top:14px;width:26px;height:34px;border:0;padding:0;border-radius:10px 0 0 10px;background:rgba(239,35,60,.16);color:var(--accent);display:grid;place-items:center;box-shadow:none}
-.rail-tog svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .5s var(--spring)}
-.rail.open .rail-tog svg{transform:rotate(180deg)}
-.rail-nav{position:relative;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px;overflow-y:auto;flex:1;scrollbar-width:none}
-.rail-nav li{list-style:none}
-.rail-nav::-webkit-scrollbar{display:none}
-#ink{position:absolute;left:0;right:0;top:0;height:42px;border-radius:14px;background:var(--soft);box-shadow:inset 0 0 0 1px rgba(239,35,60,.35);transform:translateY(var(--y,0));transition:transform .45s var(--spring)}
-.rail-it{position:relative;display:flex;align-items:center;gap:13px;width:100%;height:42px;padding:0 0 0 13px;border:0;border-radius:14px;background:none;color:var(--ink2);text-align:left;box-shadow:none;flex:none}
-.rail-it.on{color:var(--accent)}
-.rail-it iconify-icon{font-size:19px;flex:none}
-.rail-it span{font-size:13px;font-weight:650;white-space:nowrap;opacity:0;transform:translateX(-6px);transition:opacity .18s,transform .3s var(--ease)}
-.rail.open .rail-it span{opacity:1;transform:none;transition:opacity .25s var(--ease),transform .4s var(--spring);transition-delay:calc(.08s + var(--i,0) * 22ms)}
-.rail-foot{flex:none;margin-top:8px;padding-top:10px;border-top:1px solid var(--line)}
-.rail-foot button{width:100%;height:40px;padding:0 0 0 13px;display:flex;align-items:center;gap:13px;border-radius:14px;background:none;border:0;box-shadow:none;color:var(--ink2);text-align:left}
-.rail-foot iconify-icon{font-size:17px;flex:none}
-.rail-foot span{font-size:12.5px;white-space:nowrap;opacity:0;transition:opacity .2s}
-.rail.open .rail-foot span{opacity:1;transition-delay:.2s}
-.rail-mask{position:fixed;inset:0;z-index:19;background:transparent}
-@media(max-width:759px){.rail-mask.show{display:block}.rail-mask{display:none}}
+.stats{display:flex;gap:36px;color:var(--ink2)}.stats p{margin:0 0 18px}.stats b{display:block;font-size:34px;line-height:1.2;color:var(--ink)}
+nav{position:fixed;z-index:3;bottom:calc(12px + env(safe-area-inset-bottom));left:8px;right:8px;max-width:560px;margin:auto;display:flex;padding:6px;border-radius:999px;background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--line2);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 18px 36px -18px var(--drop)}
+#ink{position:absolute;left:0;top:6px;bottom:6px;border-radius:999px;background:var(--soft);transition:.45s var(--spring)}
+nav button{position:relative;flex:1;min-width:0;padding:10px 2px;font-size:12px;background:none;border:0;box-shadow:none;color:var(--ink2);white-space:nowrap}nav button.on{color:var(--accent)}
 button,input,select,textarea{font:inherit;color:inherit;border:1px solid var(--line2);border-radius:14px;padding:11px 15px;background:var(--surface)}
 button{cursor:pointer;font-weight:600;border-radius:999px;border-color:var(--rim);background:linear-gradient(150deg,var(--g1),var(--g2) 55%,var(--g3));box-shadow:inset 0 1px 0 var(--hi),0 0 0 1px var(--line),0 10px 18px -12px var(--drop);transition:transform .55s var(--spring),box-shadow .4s var(--ease)}
 button:active{transform:scale(1.03,.92)}
-.primary{--ga:0deg;position:relative;overflow:hidden;isolation:isolate;color:var(--accent-ink);border:2px solid transparent;
-  background:linear-gradient(#0B0C12,#0B0C12) padding-box,
-    conic-gradient(from var(--ga),transparent 0%,var(--accent) 6%,var(--accent) 18%,transparent 32%,transparent 100%) border-box;
-  animation:border-spin 2.6s linear infinite}
-.primary::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 50% 50%,var(--accent) 0%,transparent 70%);opacity:.18}
+.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 .busy{opacity:.7;pointer-events:none}.busy::after{content:"";display:inline-block;width:12px;height:12px;margin-left:8px;border:2px solid;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 /* Nút chính: chữ -> vòng quay -> dấu tích */
@@ -82,32 +34,32 @@ button:active{transform:scale(1.03,.92)}
 .morph span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;white-space:nowrap;transition:opacity .35s var(--ease),transform .55s var(--ease)}
 .morph .done,.morph .spin{opacity:0;transform:translateY(14px)}
 .morph .spin::before{content:"";width:24px;height:24px;border:2.5px solid;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
-.morph .done b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);box-shadow:0 0 18px -2px var(--accent)}
+.morph .done b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--mint);color:var(--page)}
 .morph.busy{opacity:1}.morph.busy::after{content:none}
 .morph[data-state=load]{width:58px}
 .morph[data-state=load] .txt,.morph[data-state=ok] .txt{opacity:0;transform:translateY(-14px)}
 .morph[data-state=load] .spin,.morph[data-state=ok] .done{opacity:1;transform:none}
-.morph[data-state=ok]{box-shadow:inset 0 0 0 1px var(--rim),0 0 40px -8px var(--accent)}
+.morph[data-state=ok]{box-shadow:inset 0 0 0 1px var(--rim),0 0 40px -8px var(--mint)}
 label{display:block;margin:15px 0}input:not([type=checkbox]),select,textarea{display:block;width:100%;margin-top:6px}
 input[type=checkbox]{margin-right:9px;accent-color:var(--accent)}fieldset{border:1px solid var(--line2);border-radius:14px}
-textarea{min-height:40vh;font:12px/1.55 ui-monospace,monospace;background:#0C0D14}
-#meter{height:4px;border-radius:4px;background:var(--line);margin-top:6px}#meter i{display:block;height:100%;width:0;border-radius:4px;background:var(--accent);transition:width .3s}#meter i.over{background:var(--danger)}
+textarea{min-height:40vh;font:12px/1.55 ui-monospace,monospace}
+#meter{height:4px;border-radius:4px;background:var(--line);margin-top:6px}#meter i{display:block;height:100%;width:0;border-radius:4px;background:var(--mint);transition:width .3s}#meter i.over{background:var(--danger)}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-article{padding:18px;margin-top:14px;border-radius:22px;overflow-wrap:anywhere;background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--surface);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--rim),0 18px 34px -24px var(--drop);transition:border-color .3s}
-article:hover{border-color:rgba(239,35,60,.35)}
-article>b{font-family:"Manrope",sans-serif;font-size:17px}
-.muted{color:var(--ink2);font-size:13px}code{color:var(--accent2);overflow-wrap:anywhere}
+article{padding:18px;margin-top:14px;border-radius:22px;overflow-wrap:anywhere;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--rim),0 18px 34px -24px var(--drop)}
+article>b{font-size:17px}
+.muted{color:var(--ink2);font-size:13px}code{color:var(--accent);overflow-wrap:anywhere}
 #error{padding:12px;border-radius:14px;border:1px solid var(--danger);color:var(--danger)}
-dialog{width:min(520px,calc(100% - 24px));color:var(--ink);background:var(--surface);border:1px solid var(--line2);border-radius:24px;padding:22px;box-shadow:0 30px 60px -20px var(--drop),0 0 60px -30px var(--accent)}
-dialog[open]{animation:enter .35s var(--ease)}dialog::backdrop{background:#000c;backdrop-filter:blur(6px)}dialog h2{margin:0;overflow-wrap:anywhere;font-family:"Manrope",sans-serif}dialog textarea{min-height:0}
-#toast{position:fixed;z-index:21;bottom:calc(16px + env(safe-area-inset-bottom));left:92px;right:16px;max-width:400px;margin:0 auto;padding:13px;border-radius:999px;background:var(--ink);color:var(--page);font-weight:600;text-align:center;animation:enter .35s}
+dialog{width:min(520px,calc(100% - 24px));color:var(--ink);background:var(--surface);border:1px solid var(--line2);border-radius:24px;padding:22px;box-shadow:0 30px 60px -20px var(--drop)}
+dialog[open]{animation:enter .35s var(--ease)}dialog::backdrop{background:#0008;backdrop-filter:blur(6px)}dialog h2{margin:0;overflow-wrap:anywhere}dialog textarea{min-height:0}
+#toast{position:fixed;z-index:4;bottom:96px;left:16px;right:16px;max-width:400px;margin:auto;padding:13px;border-radius:999px;background:var(--ink);color:var(--page);font-weight:600;text-align:center;animation:enter .35s}
 #toast:empty{display:none}
 dialog #toast{position:static}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Hộp xác nhận: Lucian UX/UI Prompt #436, MIT License (c) 2026 Seokwoooo, https://lucianlabs.dev/uxui-prompt/#436 */
 #sure{width:min(296px,calc(100% - 24px));border-radius:20px;padding:22px 22px 20px}
 #sure[open]{animation:pop .55s var(--spring)}@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.9)}}
-#sure h2{font-size:17px;font-family:"Manrope",sans-serif}#sure p{margin:6px 0 20px;font-size:13px;color:var(--ink2);overflow-wrap:anywhere}#sure #toast{margin-top:12px}
-.ic{width:60px;height:60px;margin-bottom:16px;border-radius:18px;display:grid;place-items:center;color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,transparent)}
+#sure h2{font-size:17px}#sure p{margin:6px 0 20px;font-size:13px;color:var(--ink2);overflow-wrap:anywhere}#sure #toast{margin-top:12px}
+.ic{width:60px;height:60px;margin-bottom:16px;border-radius:18px;display:grid;place-items:center;color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)}
 .ic svg{width:38px;height:38px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .ic .lid{transform-box:view-box;transform-origin:6px 9.5px}.ic .bd{transform-box:view-box;transform-origin:16px 27px}
 .ic .doc{opacity:0}.ic .doc path{fill:var(--surface);stroke-width:1.5}
@@ -116,72 +68,31 @@ dialog #toast{position:static}
 @keyframes doc{0%,14%{opacity:0;transform:translateY(-14px) rotate(-8deg)}26%{opacity:1;transform:translateY(-12px) rotate(-4deg)}52%{opacity:1;transform:translateY(9px)}60%,100%{opacity:1;transform:translateY(14px)}}
 @keyframes bd{0%,72%{transform:none}80%{transform:scale(1.07,.9)}90%{transform:scale(.97,1.04)}100%{transform:none}}
 #sure .row{flex-wrap:nowrap}#sure .row button{flex:1;border-radius:12px}
-#sureOk{background:var(--accent);color:#fff;border-color:transparent;box-shadow:0 0 20px -4px var(--accent)}
+#sureOk{background:#D9304A;color:#fff;border-color:transparent}
+/* Trang chủ */
 .lead{color:var(--ink2);margin:-6px 0 4px}
-.demo{margin:22px 0;padding:16px;border-radius:22px;background:var(--surface);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--rim),0 18px 34px -24px var(--drop)}
+.demo{margin:22px 0;padding:16px;border-radius:22px;background:var(--glass);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--rim),0 18px 34px -24px var(--drop)}
 .demo code{display:block;margin-top:6px;font:12px/1.7 ui-monospace,monospace}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:22px 0}
-.tiles div{padding:16px;border-radius:18px;background:var(--surface);border:1px solid var(--line);border-left:2px solid var(--accent)}
-.tiles b{font-family:"Manrope",sans-serif}
+.tiles div{padding:16px;border-radius:18px;background:var(--surface);border:1px solid var(--line)}
 .tiles p{margin:4px 0 0;font-size:13px;color:var(--ink2)}
 details{border-bottom:1px solid var(--line2);padding:13px 0}summary{cursor:pointer;font-weight:600}details p{color:var(--ink2);margin:8px 0 0}
-/* Các tab mới */
-.pin-btn.active{color:var(--accent)}
-.badge{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--accent);font-size:11px;font-weight:700;margin-left:6px}
-.taglist{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
-.tagchip{padding:5px 11px;border-radius:999px;background:var(--surface);border:1px solid var(--line2);font-size:12px;cursor:pointer;color:var(--ink2)}
-.tagchip.on{background:var(--soft);border-color:rgba(239,35,60,.4);color:var(--accent)}
-.bar{display:flex;align-items:center;gap:10px;margin:8px 0}
-.bar b{flex:none;width:36px;text-align:right;font-size:13px}
-.bar i{display:block;height:20px;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent2));min-width:4px}
-.bar span{flex:1;font-size:12px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tplcard{padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line);margin-bottom:10px;cursor:pointer;transition:border-color .2s}
-.tplcard:hover{border-color:rgba(239,35,60,.4)}
-.swatch{width:26px;height:26px;border-radius:50%;border:2px solid var(--line2);cursor:pointer;flex:none}
-.swatch.on{box-shadow:0 0 0 2px var(--page),0 0 0 4px var(--accent)}
-#qrImg{display:block;width:220px;height:220px;margin:16px auto;border-radius:18px;background:#fff;padding:10px}
-.loglist div{padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
-.loglist time{display:block;color:var(--ink2);font-size:11px;margin-top:2px}
+nav{overflow-x:auto;scrollbar-width:none}nav button{font-size:12px;flex:1 0 auto;padding:10px 12px}#aiOut{margin:8px 0;padding-left:20px;font-size:13px}
 </style>
-<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
 </head><body>
 <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
-<div class="rail-mask" id="railMask"></div>
-<nav class="rail" id="rail" aria-label="Điều hướng">
-  <div class="rail-top"><b class="logo">Huy Pham</b></div>
-  <button class="rail-tog" type="button" id="railTog" aria-expanded="false" aria-label="Mở rộng menu"><svg viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5"/></svg></button>
-  <ul class="rail-nav">
-    <li class="rail-hl" id="ink"></li>
-    <li><button class="rail-it on" type="button" data-tab="home" style="--i:0"><iconify-icon icon="lucide:home"></iconify-icon><span>Trang chủ</span></button></li>
-    <li><button class="rail-it" type="button" data-tab="library" style="--i:1"><iconify-icon icon="lucide:folder"></iconify-icon><span>Thư viện</span></button></li>
-    <li><button class="rail-it" type="button" data-tab="editor" style="--i:2"><iconify-icon icon="lucide:edit-3"></iconify-icon><span>Soạn</span></button></li>
-    <li><button class="rail-it" type="button" data-tab="tags" style="--i:3"><iconify-icon icon="lucide:tag"></iconify-icon><span>Thẻ</span></button></li>
-    <li><button class="rail-it" type="button" data-tab="expiry" style="--i:4"><iconify-icon icon="lucide:clock"></iconify-icon><span>Hết hạn</span></button></li>
-    <li><button class="rail-it" type="button" data-tab="templates" style="--i:5"><iconify-icon icon="lucide:layout-template"></iconify-icon><span>Mẫu</span></button></li>
-    <li><button class="rail-it" type="button" data-tab="analytics" style="--i:6"><iconify-icon icon="lucide:bar-chart-2"></iconify-icon><span>Thống kê</span></button></li>
-    <li><button class="rail-it" type="button" data-tab="activity" style="--i:7"><iconify-icon icon="lucide:activity"></iconify-icon><span>Nhật ký</span></button></li>
-    <li><button class="rail-it" type="button" data-tab="health" style="--i:8"><iconify-icon icon="lucide:heart-pulse"></iconify-icon><span>Kiểm tra link</span></button></li>
-    <li><button class="rail-it" type="button" data-tab="qr" style="--i:9"><iconify-icon icon="lucide:qr-code"></iconify-icon><span>Mã QR</span></button></li>
-    <li><button class="rail-it" type="button" data-tab="backup" style="--i:10"><iconify-icon icon="lucide:archive"></iconify-icon><span>Sao lưu</span></button></li>
-    <li><button class="rail-it" type="button" data-tab="hook" style="--i:11"><iconify-icon icon="lucide:send"></iconify-icon><span>Webhook</span></button></li>
-    <li><button class="rail-it" type="button" data-tab="hooks2" style="--i:12"><iconify-icon icon="lucide:radio"></iconify-icon><span>Đa kênh</span></button></li>
-    <li><button class="rail-it" type="button" data-tab="theme" style="--i:13"><iconify-icon icon="lucide:palette"></iconify-icon><span>Giao diện</span></button></li>
-    <li><button class="rail-it" type="button" data-tab="help" style="--i:14"><iconify-icon icon="lucide:help-circle"></iconify-icon><span>Hướng dẫn</span></button></li>
-    <li><button class="rail-it" type="button" data-tab="settings" style="--i:15"><iconify-icon icon="lucide:settings"></iconify-icon><span>Cài đặt</span></button></li>
-  </ul>
-  <div class="rail-foot"><button type="button" id="railCopyKey"><iconify-icon icon="lucide:key"></iconify-icon><span>Sao chép mã kho</span></button></div>
-</nav>
+<header><b class="logo">Huy Pham</b></header>
+<nav><i id="ink"></i><button data-tab="home">Trang chủ</button><button data-tab="library">Thư viện</button><button data-tab="editor">Soạn</button><button data-tab="links">Rút gọn</button><button data-tab="hook">Webhook</button><button data-tab="help">Hướng dẫn</button><button data-tab="settings">Cài đặt</button></nav>
 <main>
 <section id="home">
   <h1>Lưu một lần,<br>chạy bằng một dòng.</h1>
-  <p class="lead">Dán source vào, lấy 1 link loader, xong — khỏi đăng nhập đăng ký gì cả.</p>
+  <p class="lead">Kho script riêng của bạn: dán source, lấy loader, gửi cho người dùng. Không cần đăng nhập.</p>
   <div class="row"><button type="button" class="primary" data-go="editor">Thêm script</button><button type="button" data-go="library">Mở thư viện</button></div>
-  <div class="demo"><span class="muted">Loader trông kiểu vầy</span><code>loadstring(game:HttpGet("…/p/TOKEN"))()</code></div>
+  <div class="demo"><span class="muted">Loader của bạn sẽ có dạng</span><code>loadstring(game:HttpGet("…/p/TOKEN"))()</code></div>
   <div class="tiles">
-    <div><b>Khóa bằng key</b><p>Bật riêng từng script, muốn giới hạn ngày hay số lượt đều được.</p></div>
-    <div><b>Báo về Discord</b><p>Ai tạo, sửa, xóa hay tải script là có tin ngay, nhiều kênh cùng lúc cũng chơi được.</p></div>
-    <div><b>Che source Lua</b><p>Mỗi lần tải source được xáo lại một kiểu khác, nhìn vào là rối mắt luôn.</p></div>
-    <div><b>Thẻ, nháp, hẹn hết hạn</b><p>Gắn thẻ để dễ tìm, để nháp khi chưa xong, hẹn ngày tự khoá cho bản demo.</p></div>
+    <div><b>Khóa bằng key</b><p>Bật cho từng script, đặt hạn dùng và số lượt.</p></div>
+    <div><b>Báo về Discord</b><p>Nhận tin khi tạo, sửa, xóa hoặc tải script.</p></div>
+    <div><b>Che source Lua</b><p>Source được bọc mã hóa cơ bản ở mỗi lượt tải.</p></div>
   </div>
   <details><summary>Mất mã kho thì sao?</summary><p>Bạn sẽ mất quyền sửa. Hãy sao chép mã ở tab Cài đặt và cất kỹ.</p></details>
   <details><summary>Che source có an toàn tuyệt đối không?</summary><p>Không. Nó chỉ chống xem trực tiếp, người cố tình phân tích vẫn lấy được.</p></details>
@@ -199,12 +110,18 @@ details{border-bottom:1px solid var(--line2);padding:13px 0}summary{cursor:point
   <form id="form">
     <label>Tên<input id="name" maxlength="100" required></label>
     <label>Ngôn ngữ<select id="language"><option>lua</option><option>javascript</option><option>python</option><option>html</option><option>css</option><option>json</option><option>txt</option></select></label>
-    <label>Thẻ, cách nhau bằng dấu phẩy (không bắt buộc)<input id="tagsInput" placeholder="esp, v2, demo" maxlength="200"></label>
     <label class="file">Chọn file từ máy<input type="file" id="file"></label>
     <label>Source <span id="size" class="muted">0 KB / 2 MB</span><div id="meter"><i></i></div><textarea wrap="off" id="content" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" required></textarea></label>
+    <div class="demo"><b>AI Huy Phạm</b><div class="muted">Soát lỗi cú pháp Lua ngay trên máy bạn, không gửi code đi đâu.</div><div class="row"><button type="button" id="aiCheck">Kiểm tra lỗi</button><button type="button" id="aiFix">Sửa tự động</button></div><ul id="aiOut" aria-live="polite"></ul></div>
     <div class="row" id="bigTools" hidden><button type="button" id="clearBig">Xóa code này</button></div>
     <div class="row"><button class="morph"><span class="txt">Lưu script</span><span class="spin" aria-hidden="true"></span><span class="done" aria-hidden="true"><b>✓</b>Đã lưu</span></button><button type="button" id="cancel">Làm mới</button></div>
   </form>
+</section>
+<section id="links" hidden>
+  <h1>Rút gọn link</h1>
+  <p class="lead">Người bấm link sẽ chờ 10 giây rồi mới đi tiếp.</p>
+  <form id="linkForm"><label>Link đích<input id="linkUrl" type="url" placeholder="https://…" required></label><div class="row"><button class="primary">Rút gọn</button></div></form>
+  <div id="linkList"></div>
 </section>
 <section id="hook" hidden>
   <h1>Webhook Discord</h1>
@@ -224,79 +141,10 @@ details{border-bottom:1px solid var(--line2);padding:13px 0}summary{cursor:point
   <ol>
     <li>Ở Thư viện, bấm “Lấy loader” và dán đúng nguyên dòng đó.</li>
     <li>Bấm “Kiểm tra” để chắc link còn tải được.</li>
-    <li>Link <code>/s/…</code> hoặc <code>/go/…</code> không tồn tại. Chỉ dùng link <code>/p/…</code>.</li>
+    <li>Loader chỉ dùng link <code>/p/…</code>. Link <code>/s/…</code> là link rút gọn, không nạp được vào game.</li>
     <li>Nếu link tải được mà game vẫn lỗi, xem bảng console: thường là lỗi cú pháp Lua hoặc dấu nháy cong “ ” do bàn phím điện thoại.</li>
     <li>Trong Roblox Studio, <code>loadstring</code> chỉ chạy ở server khi bật LoadStringEnabled.</li>
   </ol>
-</section>
-<section id="tags" hidden>
-  <h1>Thẻ phân loại</h1>
-  <p class="lead">Gắn thẻ cho script ở tab Soạn, rồi bấm vào đây để nhảy thẳng tới đúng nhóm.</p>
-  <div class="taglist" id="tagCloud"></div>
-  <p class="muted" id="tagEmpty">Chưa script nào có thẻ. Mở một script, điền ô "Thẻ" rồi lưu lại.</p>
-</section>
-<section id="expiry" hidden>
-  <h1>Hẹn giờ hết hạn</h1>
-  <p class="lead">Đặt ngày tự khoá cho script dùng thử hoặc bản demo, khỏi phải nhớ tay xoá.</p>
-  <label>Chọn script<select id="expScript"></select></label>
-  <p class="muted" id="expCurrent"></p>
-  <label>Tự hết hạn sau (ngày, 0 = không hẹn)<input id="expDays" type="number" min="0" max="3650" value="0"></label>
-  <div class="row"><button class="primary" id="expSave">Lưu lịch</button></div>
-</section>
-<section id="templates" hidden>
-  <h1>Mẫu dựng nhanh</h1>
-  <p class="lead">Bấm vào mẫu là mở thẳng tab Soạn với khung sẵn, đỡ gõ lại từ đầu mỗi lần.</p>
-  <div id="tplList"></div>
-</section>
-<section id="analytics" hidden>
-  <h1>Thống kê lượt tải</h1>
-  <div class="stats"><p><b id="aTotal">0</b>tổng lượt</p><p><b id="aAvg">0</b>trung bình/script</p></div>
-  <div id="aBars"></div>
-  <p class="muted" id="aEmpty">Chưa có script nào để thống kê.</p>
-</section>
-<section id="activity" hidden>
-  <h1>Nhật ký</h1>
-  <p class="lead">Ai làm gì, lúc nào — lưu 200 dòng gần nhất.</p>
-  <div class="row"><button type="button" id="actRefresh">Tải lại</button></div>
-  <div class="loglist" id="actList"></div>
-</section>
-<section id="health" hidden>
-  <h1>Kiểm tra hàng loạt</h1>
-  <p class="lead">Quét một lượt xem loader nào đang chết trước khi khách báo lỗi.</p>
-  <div class="row"><button class="primary" id="healthRun">Kiểm tra tất cả</button></div>
-  <div id="healthList"></div>
-</section>
-<section id="qr" hidden>
-  <h1>Mã QR loader</h1>
-  <label>Chọn script<select id="qrScript"></select></label>
-  <img id="qrImg" hidden alt="Mã QR của loader">
-  <div class="row"><button type="button" id="qrDownload" hidden>Tải ảnh QR</button></div>
-</section>
-<section id="backup" hidden>
-  <h1>Sao lưu &amp; khôi phục</h1>
-  <p class="lead">Xuất nguyên kho ra 1 file, phòng khi mất mã kho hoặc muốn chuyển qua máy khác.</p>
-  <div class="row"><button class="primary" id="exportBtn">Xuất file sao lưu</button></div>
-  <label>Nhập lại từ file đã xuất<input type="file" id="importFile" accept="application/json"></label>
-</section>
-<section id="hooks2" hidden>
-  <h1>Đa kênh Discord</h1>
-  <p class="lead">Thêm bao nhiêu kênh cũng được, mỗi kênh tự chọn nhận sự kiện riêng — tách biệt với kênh ở tab Webhook.</p>
-  <form id="hook2Form">
-    <label>Link webhook<input id="hook2Url" type="url" placeholder="https://discord.com/api/webhooks/…"></label>
-    <fieldset><legend>Nhận khi</legend>
-      <label><input type="checkbox" name="ev2" value="create">Tạo script</label>
-      <label><input type="checkbox" name="ev2" value="update">Sửa hoặc đổi link</label>
-      <label><input type="checkbox" name="ev2" value="delete">Xóa script</label>
-      <label><input type="checkbox" name="ev2" value="load">Script được tải</label>
-    </fieldset>
-    <div class="row"><button class="morph"><span class="txt">Thêm kênh</span><span class="spin" aria-hidden="true"></span><span class="done" aria-hidden="true"><b>✓</b>Đã thêm</span></button></div>
-  </form>
-  <div id="hook2List"></div>
-</section>
-<section id="theme" hidden>
-  <h1>Màu giao diện</h1>
-  <p class="lead">Đổi màu nhấn theo gu, lưu riêng trên máy này.</p>
-  <div class="row" id="swatches"></div>
 </section>
 <section id="settings" hidden>
   <h1>Kho của bạn</h1>
@@ -320,8 +168,10 @@ details{border-bottom:1px solid var(--line2);padding:13px 0}summary{cursor:point
     <button class="morph"><span class="txt">Tạo key</span><span class="spin" aria-hidden="true"></span><span class="done" aria-hidden="true"><b>✓</b>Đã tạo</span></button>
   </form>
   <form id="gateForm">
-    <label>API rút gọn link (bắt buộc vượt link; để trống là lấy key thẳng)<input id="shortener" placeholder="https://…/api?api=TOKEN&url={url}  —  hoặc bấm nút bên dưới" autocomplete="off"></label>
-    <div class="row"><button type="button" id="useInternalShortener">Dùng link vượt tự tạo (không cần API ngoài)</button></div>
+    <label>Cách lấy key<select id="gateMode"><option value="builtin">Vượt link trên web Huy Pham</option><option value="api">API rút gọn bên ngoài</option><option value="">Lấy thẳng, không vượt link</option></select></label>
+    <div id="gateBuiltin"><label>Số bước vượt link<select id="gateSteps"><option>1</option><option selected>2</option><option>3</option></select></label>
+    <label>Số giây chờ mỗi bước<input id="gateSeconds" type="number" min="5" max="120" value="15"></label></div>
+    <label id="gateApi">API rút gọn<input id="shortener" type="url" placeholder="https://…/api?api=TOKEN&url={url}" autocomplete="off"></label>
     <label>Key tự lấy dùng được bao nhiêu giờ<input id="keyHours" type="number" min="1" max="8760"></label>
     <div class="row"><button>Lưu cài đặt get link</button></div>
   </form>
@@ -335,6 +185,7 @@ details{border-bottom:1px solid var(--line2);padding:13px 0}summary{cursor:point
   <div class="row"><button type="button" id="sureNo" autofocus>Hủy</button><button type="button" id="sureOk"></button></div>
 </dialog>
 <div id="toast" role="status"></div>
+<script src="/ai.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, "0")).join("");
@@ -410,66 +261,35 @@ function ask({ title, text, ok, bin = true }, action) {
 }
 function tab(name) {
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== name);
-  document.querySelectorAll(".rail-it").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
-  const on = document.querySelector(".rail-it.on");
-  $("ink").style.cssText = `height:${on.offsetHeight}px;transform:translateY(${on.parentNode.offsetTop}px)`;
-  if (matchMedia("(max-width:759px)").matches) closeRail();
-  if (name === "tags") renderTagCloud();
-  if (name === "expiry") fillExpiry();
-  if (name === "templates") renderTemplates();
-  if (name === "analytics") renderAnalytics();
-  if (name === "activity") loadActivity();
-  if (name === "qr") fillQrPicker();
-  if (name === "hooks2") loadHooks2();
-  if (name === "theme") renderSwatches();
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  const on = document.querySelector("nav .on");
+  $("ink").style.cssText = `width:${on.offsetWidth}px;transform:translateX(${on.offsetLeft}px)`;
 }
-function openRail() { $("rail").classList.add("open"); $("railTog").setAttribute("aria-expanded", "true"); $("railMask").classList.add("show"); }
-function closeRail() { $("rail").classList.remove("open"); $("railTog").setAttribute("aria-expanded", "false"); $("railMask").classList.remove("show"); }
-$("railTog").onclick = () => $("rail").classList.contains("open") ? closeRail() : openRail();
-$("railMask").onclick = closeRail;
-$("railCopyKey").onclick = () => copy(key);
 function el(tag, text, cls) { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; }
 
-// Dùng chung cho Library, Kiểm tra hàng loạt và Mã QR — chỉ gọi API lấy token khi chưa có, không rotate vô cớ.
-async function linkFor(s, rotate = false) {
-  if (rotate || !s.access_token) s.access_token = (await api(`scripts/${s.id}/link`, "POST", { rotate })).token;
-  return `${location.origin}/p/${s.access_token}`;
-}
 function render() {
-  const raw = $("search").value.trim().toLowerCase();
-  const byTag = raw.startsWith("#") ? raw.slice(1) : "";
+  const q = $("search").value.toLowerCase();
   count($("total"), scripts.length); count($("views"), scripts.reduce((n, s) => n + s.views, 0));
-  const list = scripts.filter(s => byTag ? (s.tags || "").split(",").includes(byTag) : s.title.toLowerCase().includes(raw));
-  const rows = list.map(s => {
+  const rows = scripts.filter(s => s.title.toLowerCase().includes(q)).map(s => {
     const card = el("article", ""), actions = el("div", "", "row");
+    const link = async (rotate = false) => {
+      if (rotate || !s.access_token) s.access_token = (await api(`scripts/${s.id}/link`, "POST", { rotate })).token;
+      return `${location.origin}/p/${s.access_token}`;
+    };
     const loader = async rotate => {
-      const u = await linkFor(s, rotate);
+      const u = await link(rotate);
       show(s.title, s.require_key ? `loadstring(game:HttpGet(${JSON.stringify(u)}.."?key=DAN_KEY_VAO_DAY"))()` : `loadstring(game:HttpGet(${JSON.stringify(u)}))()`);
     };
-    const button = (text, fn, cls) => { const b = el("button", text, cls); b.onclick = run(fn); actions.append(b); return b; };
+    const button = (text, fn, cls) => { const b = el("button", text, cls); b.onclick = run(fn); actions.append(b); };
     button("Lấy loader", () => loader(), "primary");
-    button(s.pinned ? "Bỏ ghim" : "Ghim", async () => {
-      await api(`scripts/${s.id}/pin`, "POST", { pinned: !s.pinned }); await refresh();
-    });
-    button(s.draft ? "Publish" : "Để nháp", async () => {
-      await api(`scripts/${s.id}/draft`, "POST", { draft: !s.draft }); await refresh();
-      toast(s.draft ? "Đã publish, loader chạy lại được" : "Đã chuyển sang nháp, loader tạm ngừng");
-    });
-    button("Nhân bản", async () => { await api(`scripts/${s.id}/duplicate`, "POST"); toast("Đã nhân bản"); await refresh(); });
-    button("Đổi tên", async () => {
-      const name = prompt("Tên mới", s.title); if (!name?.trim()) return;
-      const full = await api(`scripts/${s.id}`);
-      await api(`scripts/${s.id}`, "PUT", { title: name.trim(), language: s.language, content: full.script.content, tags: s.tags });
-      await refresh();
-    });
     button("Kiểm tra", async () => {
-      const res = await fetch(await linkFor(s), { method: "HEAD" });
+      const res = await fetch(await link(), { method: "HEAD" });
       toast(res.ok ? "Link tải được" : `Link lỗi ${res.status}`);
     });
     button("Sửa", async () => open((await api(`scripts/${s.id}`)).script));
     button("Key", () => openKeys(s));
     button("Đổi link", async () => {
-      const yes = await ask({ title: "Đổi link script?", text: `Loader cũ của “${s.title}” sẽ ngừng hoạt động.`, ok: "Đổi link", bin: false }, () => linkFor(s, true));
+      const yes = await ask({ title: "Đổi link script?", text: `Loader cũ của “${s.title}” sẽ ngừng hoạt động.`, ok: "Đổi link", bin: false }, () => link(true));
       if (yes) await loader();
     });
     button("Xóa", async () => {
@@ -478,178 +298,12 @@ function render() {
       if (editing === s.id) open();
       tab("library"); await refresh();
     });
-    const meta = [`${s.language}, ${s.views} lượt tải`];
-    if (s.draft) meta.push("NHÁP");
-    if (s.expires_at) meta.push(`hết hạn ${new Date(s.expires_at).toLocaleDateString()}`);
-    const title = el("b", (s.pinned ? "📌 " : "") + s.title);
-    card.append(title, el("div", meta.join(" · "), "muted"));
-    if (s.tags) { const tl = el("div", "", "taglist"); (s.tags.split(",")).forEach(t => tl.append(el("span", t, "tagchip"))); card.append(tl); }
-    card.append(actions);
+    card.append(el("b", s.title), el("div", `${s.language}, ${s.views} lượt tải`, "muted"), actions);
     return card;
   });
   $("list").replaceChildren(...(rows.length ? rows : [el("p", scripts.length ? "Không tìm thấy script." : "Chưa có script. Mở tab Soạn để tạo.")]));
 }
 async function refresh() { scripts = (await api("scripts")).scripts; render(); }
-
-// --- Thẻ ---
-function renderTagCloud() {
-  const counts = {};
-  scripts.forEach(s => (s.tags || "").split(",").filter(Boolean).forEach(t => counts[t] = (counts[t] || 0) + 1));
-  const tags = Object.keys(counts).sort();
-  $("tagEmpty").hidden = !!tags.length;
-  $("tagCloud").replaceChildren(...tags.map(t => {
-    const chip = el("button", `${t} · ${counts[t]}`, "tagchip");
-    chip.type = "button";
-    chip.onclick = () => { $("search").value = "#" + t; tab("library"); render(); };
-    return chip;
-  }));
-}
-
-// --- Hẹn hết hạn ---
-function fillExpiry() {
-  $("expScript").replaceChildren(...scripts.map(s => { const o = document.createElement("option"); o.value = s.id; o.textContent = s.title; return o; }));
-  showExpCurrent();
-}
-function showExpCurrent() {
-  const s = scripts.find(x => x.id === $("expScript").value);
-  $("expCurrent").textContent = s?.expires_at ? `Đang hẹn hết hạn: ${new Date(s.expires_at).toLocaleString()}` : "Chưa hẹn hết hạn.";
-  $("expDays").value = 0;
-}
-$("expScript").onchange = showExpCurrent;
-$("expSave").onclick = run(async () => {
-  const id = $("expScript").value; if (!id) throw new Error("Chưa có script nào");
-  await api(`scripts/${id}/expiry`, "POST", { days: +$("expDays").value || 0 });
-  await refresh(); fillExpiry();
-  toast("Đã lưu lịch hết hạn");
-});
-
-// --- Mẫu dựng nhanh ---
-const TEMPLATES = [
-  { name: "Khung trống", desc: "Chỉ có comment đầu bài, tự viết tiếp từ đây.", lang: "lua", code: "-- Khung trống\nlocal Players = game:GetService(\"Players\")\nlocal me = Players.LocalPlayer\n\n-- TODO: viết logic ở đây\n" },
-  { name: "Bọc pcall an toàn", desc: "Chạy phần dễ lỗi trong pcall, không sập cả script vì 1 chỗ.", lang: "lua", code: "local ok, err = pcall(function()\n  -- TODO: code chính\nend)\nif not ok then warn(\"Lỗi: \" .. tostring(err)) end\n" },
-  { name: "Lưu cấu hình ra file", desc: "Đọc/ghi 1 file config đơn giản bằng writefile/readfile.", lang: "lua", code: "local FILE = \"config.json\"\nlocal HttpService = game:GetService(\"HttpService\")\n\nlocal function load()\n  if isfile and isfile(FILE) then\n    local ok, data = pcall(HttpService.JSONDecode, HttpService, readfile(FILE))\n    if ok then return data end\n  end\n  return {}\nend\n\nlocal function save(cfg)\n  if writefile then writefile(FILE, HttpService:JSONEncode(cfg)) end\nend\n\nlocal cfg = load()\n" },
-  { name: "Gọi HttpGet mẫu", desc: "Mẫu gọi loader ngoài, có retry khi mạng lag.", lang: "lua", code: "local function fetch(url, tries)\n  tries = tries or 3\n  for i = 1, tries do\n    local ok, body = pcall(game.HttpGet, game, url)\n    if ok then return body end\n    task.wait(1)\n  end\n  return nil\nend\n" }
-];
-function renderTemplates() {
-  $("tplList").replaceChildren(...TEMPLATES.map(t => {
-    const card = el("article", "", "tplcard");
-    card.append(el("b", t.name), el("div", t.desc, "muted"));
-    card.onclick = () => { open(); $("name").value = t.name; $("language").value = t.lang; setSource(t.code); tab("editor"); };
-    return card;
-  }));
-}
-
-// --- Thống kê ---
-function renderAnalytics() {
-  $("aEmpty").hidden = !!scripts.length;
-  const total = scripts.reduce((n, s) => n + s.views, 0);
-  count($("aTotal"), total); count($("aAvg"), scripts.length ? Math.round(total / scripts.length) : 0);
-  const top = [...scripts].sort((a, b) => b.views - a.views).slice(0, 10);
-  const max = Math.max(1, ...top.map(s => s.views));
-  $("aBars").replaceChildren(...top.map(s => {
-    const row = el("div", "", "bar");
-    const n = el("b", s.views), bar = el("i"); bar.style.width = Math.max(4, s.views / max * 100) + "%";
-    row.append(n, bar, el("span", s.title));
-    return row;
-  }));
-}
-
-// --- Nhật ký ---
-async function loadActivity() {
-  const { items } = await api("activity");
-  const LABEL = { create: "🆕 Tạo", update: "✏️ Sửa", delete: "🗑️ Xóa", import: "📦 Nhập" };
-  $("actList").replaceChildren(...(items.length ? items.map(a => {
-    const row = el("div", "");
-    row.append(`${LABEL[a.action] || a.action} — ${a.detail}`, Object.assign(document.createElement("time"), { textContent: new Date(a.created_at).toLocaleString() }));
-    return row;
-  }) : [el("p", "Chưa có gì trong nhật ký.", "muted")]));
-}
-$("actRefresh").onclick = run(loadActivity);
-
-// --- Kiểm tra hàng loạt ---
-$("healthRun").onclick = run(async b => {
-  $("healthList").replaceChildren(el("p", "Đang quét…", "muted"));
-  const rows = await Promise.all(scripts.map(async s => {
-    try { const res = await fetch(await linkFor(s), { method: "HEAD" }); return { s, ok: res.ok, status: res.status }; }
-    catch { return { s, ok: false, status: "mạng lỗi" }; }
-  }));
-  $("healthList").replaceChildren(...rows.map(r => el("div", `${r.ok ? "✅" : "❌"} ${r.s.title} — ${r.ok ? "sống" : r.status}`, "muted")));
-  done(b);
-});
-
-// --- Mã QR ---
-function fillQrPicker() {
-  $("qrScript").replaceChildren(...scripts.map(s => { const o = document.createElement("option"); o.value = s.id; o.textContent = s.title; return o; }));
-  $("qrImg").hidden = $("qrDownload").hidden = true;
-  if (scripts.length) buildQr();
-}
-async function buildQr() {
-  const s = scripts.find(x => x.id === $("qrScript").value); if (!s) return;
-  const u = await linkFor(s);
-  const img = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(u)}`;
-  $("qrImg").src = img; $("qrImg").hidden = false; $("qrDownload").hidden = false;
-}
-$("qrScript").onchange = run(buildQr);
-$("qrDownload").onclick = run(async () => {
-  const res = await fetch($("qrImg").src); const blob = await res.blob();
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "qr.png"; a.click();
-});
-
-// --- Sao lưu ---
-$("exportBtn").onclick = run(async () => {
-  const data = await api("export");
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `huy-pham-backup-${Date.now()}.json`; a.click();
-  toast(`Đã xuất ${data.scripts.length} script`);
-});
-$("importFile").onchange = run(async () => {
-  const f = $("importFile").files[0]; if (!f) return;
-  try {
-    const data = JSON.parse(await f.text());
-    const res = await api("import", "POST", data);
-    toast(`Đã nhập ${res.imported} script`); await refresh();
-  } finally { $("importFile").value = ""; }
-});
-
-// --- Đa kênh webhook ---
-const boxes2 = () => [...document.querySelectorAll("[name=ev2]")];
-async function loadHooks2() {
-  const { channels } = await api("webhooks");
-  $("hook2List").replaceChildren(...(channels.length ? channels.map(c => {
-    const row = el("div", "", "row");
-    row.append(el("div", `${c.url.replace(/\/[\w-]+$/, "/…")} · ${c.events.join(", ")}`, "muted"));
-    const del = el("button", "Xóa");
-    del.onclick = run(async () => { await api(`webhooks/${c.id}`, "DELETE"); await loadHooks2(); });
-    row.append(del);
-    return row;
-  }) : [el("p", "Chưa có kênh nào.", "muted")]));
-}
-$("hook2Form").onsubmit = run(async () => {
-  const events = boxes2().filter(b => b.checked).map(b => b.value);
-  if (!events.length) throw new Error("Chọn ít nhất 1 sự kiện");
-  await api("webhooks", "POST", { url: $("hook2Url").value.trim(), events });
-  $("hook2Form").reset(); await loadHooks2();
-  toast("Đã thêm kênh");
-});
-
-// --- Giao diện ---
-const ACCENTS = [["#EF233C", "#ff5169"], ["#B7A4FF", "#d7c9ff"], ["#7EE8C0", "#b2f5de"], ["#FFB020", "#ffce72"], ["#3DB1FF", "#8fd4ff"]];
-function applyAccent(a, a2) {
-  document.documentElement.style.setProperty("--accent", a);
-  document.documentElement.style.setProperty("--accent2", a2);
-  try { localStorage.setItem("shm_accent", a + "," + a2); } catch {}
-}
-function renderSwatches() {
-  $("swatches").replaceChildren(...ACCENTS.map(([a, a2]) => {
-    const sw = document.createElement("button"); sw.type = "button"; sw.className = "swatch";
-    sw.style.background = a;
-    if (getComputedStyle(document.documentElement).getPropertyValue("--accent").trim().toLowerCase() === a.toLowerCase()) sw.classList.add("on");
-    sw.onclick = () => { applyAccent(a, a2); renderSwatches(); };
-    return sw;
-  }));
-}
-try { const saved = localStorage.getItem("shm_accent"); if (saved) { const [a, a2] = saved.split(","); applyAccent(a, a2); } } catch {}
-
 const BIG = 60000;
 let big = null, sizing;
 const source = () => big ?? $("content").value;
@@ -661,20 +315,20 @@ function setSource(text) {
 }
 function open(script) {
   $("form").reset(); editing = script?.id || "";
-  if (script) { $("name").value = script.title; $("language").value = script.language; $("tagsInput").value = script.tags || ""; }
-  else $("tagsInput").value = "";
+  if (script) { $("name").value = script.title; $("language").value = script.language; }
   setSource(script?.content || "");
+  $("aiOut").replaceChildren();
   $("editorTitle").textContent = script ? "Sửa script" : "Script mới";
   tab("editor");
 }
 
-document.querySelectorAll(".rail-it").forEach(b => b.onclick = () => tab(b.dataset.tab));
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => tab(b.dataset.tab));
 $("search").oninput = render;
 $("cancel").onclick = () => open();
 $("form").onsubmit = run(async b => {
   $("form").inert = true; // không cho sửa trong lúc lưu, tránh mất chữ khi form được làm mới
   try {
-    await api(editing ? `scripts/${editing}` : "scripts", editing ? "PUT" : "POST", { title: $("name").value, language: $("language").value, content: source(), tags: $("tagsInput").value });
+    await api(editing ? `scripts/${editing}` : "scripts", editing ? "PUT" : "POST", { title: $("name").value, language: $("language").value, content: source() });
     done(b); toast("Đã lưu script");
     await new Promise(r => setTimeout(r, 900));
     open(); tab("library"); await refresh();
@@ -706,7 +360,11 @@ async function openKeys(s) {
   $("keyLink").hidden = !s.require_key;
   $("keyLinkText").textContent = `${location.origin}/k/${s.slug}`;
   $("keyForm").reset();
-  $("shortener").value = s.shortener || "";
+  const g = /^builtin:(\d):(\d+)$/.exec(s.shortener || "");
+  $("gateMode").value = g ? "builtin" : s.shortener ? "api" : "";
+  $("gateSteps").value = g?.[1] || 2; $("gateSeconds").value = g?.[2] || 15;
+  $("shortener").value = !g && s.shortener || "";
+  gateFields();
   $("keyHours").value = s.key_hours || 168;
   if (!$("keysDlg").open) $("keysDlg").showModal();
   await renderKeys();
@@ -742,13 +400,20 @@ $("keyForm").onsubmit = run(async () => {
   await renderKeys();
   toast("Đã tạo key");
 });
-$("useInternalShortener").onclick = () => { $("shortener").value = "internal"; };
 $("gateForm").onsubmit = run(async () => {
-  const data = { shortener: $("shortener").value.trim(), key_hours: +$("keyHours").value || 168 };
+  const mode = $("gateMode").value;
+  const seconds = Math.min(120, Math.max(5, Math.floor(+$("gateSeconds").value) || 15));
+  if (mode === "api" && !$("shortener").value.trim()) throw new Error("Hãy dán API rút gọn");
+  const data = { shortener: mode === "builtin" ? `builtin:${$("gateSteps").value}:${seconds}` : mode === "api" ? $("shortener").value.trim() : "", key_hours: +$("keyHours").value || 168 };
   await api(`scripts/${keysScript.id}/getkey`, "POST", data);
   Object.assign(keysScript, data);
   toast("Đã lưu cài đặt get link");
 });
+function gateFields() {
+  $("gateBuiltin").hidden = $("gateMode").value !== "builtin";
+  $("gateApi").hidden = $("gateMode").value !== "api";
+}
+$("gateMode").onchange = gateFields;
 $("uiCode").onclick = run(async () => {
   const s = keysScript;
   if (!s.require_key) {
@@ -881,6 +546,42 @@ end)
 `;
 }
 
+// Rút gọn link
+async function loadLinks() {
+  const { links } = await api("links");
+  $("linkList").replaceChildren(...links.map(l => {
+    const card = el("article", ""), row = el("div", "", "row"), short = `${location.origin}/s/${l.code}`;
+    const cp = el("button", "Sao chép", "primary"), del = el("button", "Xóa");
+    cp.onclick = () => copy(short);
+    del.onclick = run(async () => { if (await ask({ title: "Xóa link này?", text: short, ok: "Xóa" }, () => api(`links/${l.code}`, "DELETE"))) await loadLinks(); });
+    row.append(cp, del);
+    card.append(el("b", short), el("div", `${l.url} · ${l.views} lượt mở`, "muted"), row);
+    return card;
+  }));
+}
+$("linkForm").onsubmit = run(async () => {
+  await api("links", "POST", { url: $("linkUrl").value.trim() });
+  $("linkForm").reset(); await loadLinks(); toast("Đã tạo link");
+});
+
+// AI Huy Phạm (ai.js). Nếu file này lỗi tải thì phần còn lại của web vẫn chạy.
+function aiReport(changes = []) {
+  if (!window.HuyPhamAI) return toast("Chưa tải được AI Huy Phạm, hãy tải lại trang");
+  if ($("language").value !== "lua") return toast("AI Huy Phạm hiện chỉ soát Lua");
+  if (!source().trim()) return toast("Hãy dán code trước");
+  const issues = HuyPhamAI.check(source());
+  const lines = [...changes.map(c => "Đã sửa: " + c), ...issues.map(i => `Dòng ${i.line}: ${i.msg}`)];
+  if (!issues.length) lines.push("Không thấy lỗi trong các mục được soát. Vẫn nên chạy thử trong game.");
+  $("aiOut").replaceChildren(...lines.map(t => el("li", t)));
+}
+$("aiCheck").onclick = () => aiReport();
+$("aiFix").onclick = () => {
+  if (!window.HuyPhamAI || $("language").value !== "lua") return aiReport();
+  const r = HuyPhamAI.fix(source());
+  if (r.changes.length) setSource(r.text);
+  aiReport(r.changes);
+};
+
 // Hiệu ứng
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function count(node, to) {
@@ -901,6 +602,7 @@ run(async () => {
     const hook = await api("webhook");
     $("hookUrl").value = hook.url;
     boxes.forEach(b => b.checked = hook.events.includes(b.value));
+    await loadLinks();
   } catch (err) {
     $("error").textContent = `Không kết nối được máy chủ: ${err.message}`; $("error").hidden = false;
   }
