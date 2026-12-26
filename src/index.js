@@ -63,6 +63,8 @@ async function apiRouter(request, env, ctx, url) {
     return (await send(row.url, "✅ Webhook đã hoạt động")) ? json({ ok: true }) : json({ error: "Discord từ chối webhook này" }, 502);
   }
 
+  if (path === "/api/ai" && (method === "GET" || method === "POST")) return await aiRoute(request, env, owner);
+
   if (path === "/api/links" && method === "GET") {
     const result = await db.prepare("SELECT code, url, views FROM links WHERE owner = ? ORDER BY created_at DESC").bind(owner).all();
     return json({ links: result.results || [] });
@@ -187,6 +189,55 @@ async function apiRouter(request, env, ctx, url) {
   return json({ error: "Method not allowed" }, 405);
 }
 
+// ---- AI Huy Phạm: chạy bằng Workers AI trong chính tài khoản Cloudflare, không cần API key ----
+const AI_MODEL = "@cf/qwen/qwen3-30b-a3b-fp8";
+const AI_COST = { chat: 5, code: 10 }; // % mỗi lần dùng
+const AI_SITE_LIMIT = 1500; // trần chung cả web mỗi ngày (%), để một người không dùng hết lượt miễn phí
+const AI_SYSTEM = "Bạn là AI Huy Phạm, trợ lý của web Huy Pham. Trả lời bằng ngôn ngữ người dùng viết, mặc định tiếng Việt. Giỏi Lua, Roblox Luau, JavaScript và Python. Khi viết code, đặt trong khối ```. Không chắc thì nói rõ. Từ chối viết mã đánh cắp tài khoản, cookie, token hay mã độc. /no_think";
+
+async function aiRoute(request, env, owner) {
+  const db = env.DB, day = new Date().toISOString().slice(0, 10);
+  const ip = await sha256("ip:" + (request.headers.get("CF-Connecting-IP") || "local"));
+  const whos = [["o:" + owner, 100], ["i:" + ip, 100], ["site", AI_SITE_LIMIT]];
+  const left = async () => {
+    const values = [];
+    for (const [who, max] of whos) {
+      const row = await db.prepare("SELECT used FROM ai_usage WHERE day = ? AND who = ?").bind(day, who).first();
+      values.push(Math.min(100, max - (row?.used || 0)));
+    }
+    return Math.max(0, Math.min(...values));
+  };
+  if (request.method === "GET") return json({ left: await left(), cost: AI_COST });
+
+  if (!env.AI) return json({ error: "Web chưa bật Workers AI, hãy deploy lại với wrangler.jsonc mới" }, 503);
+  const body = await readJson(request);
+  const mode = body?.mode === "code" ? "code" : "chat", cost = AI_COST[mode];
+  const messages = (Array.isArray(body?.messages) ? body.messages.slice(-6) : [])
+    .filter(m => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string" && m.content.trim())
+    .map(m => ({ role: m.role, content: m.content.slice(0, 8000) }));
+  if (messages.at(-1)?.role !== "user") return json({ error: "Hãy nhập câu hỏi" }, 400);
+
+  // Trừ trước bằng một câu lệnh duy nhất để gửi song song cũng không vượt được hạn mức; lỗi thì hoàn lại.
+  const taken = [];
+  const refund = async () => { for (const who of taken) await db.prepare("UPDATE ai_usage SET used = used - ? WHERE day = ? AND who = ?").bind(cost, day, who).run(); };
+  for (const [who, max] of whos) {
+    const r = await db.prepare("INSERT INTO ai_usage (day, who, used) VALUES (?, ?, ?) ON CONFLICT(day, who) DO UPDATE SET used = used + excluded.used WHERE used + excluded.used <= ?")
+      .bind(day, who, cost, max).run();
+    if (!r.meta.changes) { await refund(); return json({ error: who === "site" ? "AI của web đã hết lượt hôm nay" : "Bạn đã hết lượt hôm nay. Lượt mới lúc 07:00 sáng (giờ Việt Nam)." }, 429); }
+    taken.push(who);
+  }
+  let reply = "";
+  try {
+    const out = await env.AI.run(AI_MODEL, {
+      messages: [{ role: "system", content: AI_SYSTEM + (mode === "code" ? " Người dùng cần code hoàn chỉnh, chạy được, giải thích ngắn." : " Trả lời ngắn gọn.") }, ...messages],
+      max_tokens: mode === "code" ? 2500 : 800
+    });
+    reply = String(out?.response || out?.choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
+  } catch (e) { console.error("AI error:", e); }
+  if (!reply) { await refund(); return json({ error: "AI đang lỗi hoặc hết lượt Cloudflare, bạn không bị trừ %" }, 502); }
+  return json({ reply, left: await left() });
+}
+
 function split(text) {
   const parts = [];
   for (let i = 0; i < text.length;) {
@@ -246,6 +297,7 @@ function ensureSchema(db) {
     await db.prepare("CREATE TABLE IF NOT EXISTS gates (id TEXT PRIMARY KEY, script_id TEXT NOT NULL, visitor TEXT NOT NULL, url TEXT NOT NULL, created INTEGER NOT NULL, step INTEGER NOT NULL DEFAULT 0, step_at INTEGER NOT NULL)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS links (code TEXT PRIMARY KEY, owner TEXT NOT NULL, url TEXT NOT NULL, views INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)").run();
     await db.prepare("CREATE TABLE IF NOT EXISTS link_waits (id TEXT PRIMARY KEY, code TEXT NOT NULL, created INTEGER NOT NULL)").run();
+    await db.prepare("CREATE TABLE IF NOT EXISTS ai_usage (day TEXT NOT NULL, who TEXT NOT NULL, used INTEGER NOT NULL, PRIMARY KEY (day, who))").run();
     await db.prepare("CREATE INDEX IF NOT EXISTS idx_keys_script ON keys(script_id)").run();
     await db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS idx_keys_visitor ON keys(script_id, visitor)").run();
   })().catch(e => { ready = null; throw e; });
@@ -404,6 +456,9 @@ button{width:100%;padding:16px;border-radius:999px;border:0;font:inherit;font-we
 button:active{transform:scale(1.03,.92)}button:disabled{opacity:.7}
 code{display:block;margin-top:16px;padding:14px;border-radius:14px;background:var(--surface2);word-break:break-all;font:16px/1.4 ui-monospace,monospace;color:var(--accent)}
 small{display:block;margin-top:10px;color:var(--ink2)}
+:root{color-scheme:dark;--page:#07080a;--surface:#0f1012;--surface2:#16171a;--ink:#fff;--ink2:#9c9c9d;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--accent:#ff6b4a;--soft:rgba(255,75,60,.16);--accent-ink:#07080a;--mint:#ffb347;--danger:#ff6b6f;--glass:rgba(16,17,19,.72);--rim:rgba(255,255,255,.08);--g1:rgba(255,255,255,.08);--g2:rgba(255,255,255,.02);--g3:rgba(255,255,255,.05);--hi:rgba(255,255,255,.14);--drop:rgba(0,0,0,.8)}
+body{background:#07080a;isolation:isolate}body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(126deg,transparent 12%,rgba(255,179,71,.22) 24%,rgba(255,47,58,.3) 31%,transparent 44%,transparent 66%,rgba(255,107,74,.26) 78%,transparent 90%);animation:breathe 18s ease-in-out infinite}@keyframes breathe{50%{opacity:.5}}
+button{background:#e6e6e6;color:#2f3031;border:0;border-radius:8px;box-shadow:0 0 0 2px #000,0 0 14px rgba(255,255,255,.19),inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.25)}
 `;
 
 // Link rút gọn: máy chủ bắt chờ đủ 10 giây rồi mới chuyển tiếp.
