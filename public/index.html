@@ -79,24 +79,65 @@ dialog #toast{position:static}
 details{border-bottom:1px solid var(--line2);padding:13px 0}summary{cursor:pointer;font-weight:600}details p{color:var(--ink2);margin:8px 0 0}
 nav{overflow-x:auto;scrollbar-width:none}nav button{font-size:12px;flex:1 0 auto;padding:10px 12px}#aiOut{margin:8px 0;padding-left:20px;font-size:13px}
 </style>
+<style>
+/* Giao diện cực quang ấm */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Geist+Mono&display=swap");
+:root{color-scheme:dark;--page:#07080a;--surface:#0f1012;--surface2:#16171a;--ink:#fff;--ink2:#9c9c9d;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--accent:#ff6b4a;--soft:rgba(255,75,60,.16);--accent-ink:#07080a;--mint:#ffb347;--danger:#ff6b6f;--glass:rgba(16,17,19,.72);--rim:rgba(255,255,255,.08);--g1:rgba(255,255,255,.08);--g2:rgba(255,255,255,.02);--g3:rgba(255,255,255,.05);--hi:rgba(255,255,255,.14);--drop:rgba(0,0,0,.8)}
+body{background:#07080a;isolation:isolate}
+.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.aurora i{position:absolute;top:-20%;width:max(130px,13vw);height:105%;border-radius:50%;rotate:36deg;filter:blur(42px);mix-blend-mode:screen;background:linear-gradient(180deg,transparent,#ffb347 18%,#ff6b4a 38%,#ff2f3a 58%,transparent 88%);opacity:.6;animation:blade 17s ease-in-out infinite}
+.aurora i:nth-child(1){left:6%}.aurora i:nth-child(2){left:38%;top:-38%;opacity:.4;animation-duration:22s;animation-delay:-7s}.aurora i:nth-child(3){left:74%;animation-duration:15s;animation-delay:-4s}.aurora i:nth-child(4){left:92%;top:5%;opacity:.35;animation-duration:20s;animation-delay:-11s}
+@keyframes blade{50%{transform:translate(5vw,3vh) rotate(5deg) scale(.92);opacity:.25}}
+.aurora::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 35%,transparent 30%,#07080a 95%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E")}
+body{font-family:Inter,"Be Vietnam Pro",system-ui,sans-serif}
+header{display:none}main{padding-top:92px;padding-bottom:40px}
+nav{top:calc(12px + env(safe-area-inset-top));bottom:auto;max-width:860px;width:fit-content;max-width:min(860px,calc(100% - 16px));align-items:center;gap:2px;background:rgba(15,16,18,.72);border:1px solid var(--line2);box-shadow:inset 0 1px 0 var(--hi),0 16px 40px -20px #000}
+nav button{font-size:13px;font-weight:500}nav button.on{color:#fff}#ink{background:rgba(255,255,255,.1)}
+.brand{display:flex;align-items:center;gap:8px;padding:0 10px 0 8px;font-weight:600;white-space:nowrap}.brand::before{content:"";width:10px;height:10px;rotate:45deg;border-radius:2px;background:linear-gradient(135deg,#ffb347,#ff2f3a)}
+h1{font-weight:600}
+.primary,.morph{background:#e6e6e6;color:#2f3031;border:0;border-radius:8px;box-shadow:0 0 0 2px #000,0 0 14px rgba(255,255,255,.19),inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.25)}.primary{font-weight:500}
+.morph{border-radius:8px}.morph[data-state=load]{border-radius:999px}.morph .done b{color:#07080a}
+#home{text-align:center}.chip{display:inline-block;padding:5px 14px;border:1px solid var(--line2);border-radius:999px;font-size:12px;color:var(--ink2);background:var(--glass)}
+.hero{font-size:clamp(36px,8vw,64px)!important;line-height:1.1;margin:18px 0}.hero em{font-style:normal;background:linear-gradient(100deg,#ffb347,#ff6b4a,#ff2f3a);-webkit-background-clip:text;background-clip:text;color:transparent}
+#home .lead{font-size:18px;max-width:640px;margin:0 auto 24px;letter-spacing:.2px}#home>.row{justify-content:center;gap:14px}
+.cap{font:12px "Geist Mono",ui-monospace,monospace;color:var(--ink2);margin:18px 0 26px;overflow-wrap:anywhere}
+.cmdbar{text-align:left;border-radius:14px;border:1px solid var(--line2);background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 30px 70px -30px rgba(255,75,60,.55);overflow:hidden}
+.q{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}.q b{display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-.15em;background:#ff6b4a;animation:caret 1.1s step-end infinite}@keyframes caret{50%{opacity:0}}
+.cmdbar button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;text-align:left;border:0;border-radius:8px;background:none;box-shadow:none;font-weight:500;padding:11px 12px}.cmdbar button:first-child,.cmdbar button:hover{background:var(--soft)}
+.rows{padding:6px}kbd{font:12px "Geist Mono",ui-monospace,monospace;color:var(--ink2);border:1px solid var(--line2);border-radius:6px;padding:1px 8px}
+.foot{display:flex;justify-content:space-between;gap:8px;padding:10px 16px;border-top:1px solid var(--line);font:11px "Geist Mono",ui-monospace,monospace;color:var(--ink2)}
+.ghost{margin-top:22px;background:none;box-shadow:none;border:1px solid var(--line2);color:var(--ink2);font-weight:500}
+@media(max-width:600px){#home>.row button{width:100%}.brand span{display:none}}
+#aiBar{height:8px;border-radius:8px;background:var(--line);overflow:hidden}#aiBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb347,#ff2f3a);transition:width .5s}
+.msg{margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--glass);white-space:pre-wrap;overflow-wrap:anywhere}.msg.user{margin-left:32px;background:var(--soft)}
+.msg pre{margin:8px 0;padding:12px;border-radius:10px;background:#000;overflow:auto;white-space:pre;font:12px/1.6 ui-monospace,monospace}
+#aiInput{min-height:80px;font:inherit}
+</style>
 </head><body>
-<div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <header><b class="logo">Huy Pham</b></header>
-<nav><i id="ink"></i><button data-tab="home">Trang chủ</button><button data-tab="library">Thư viện</button><button data-tab="editor">Soạn</button><button data-tab="links">Rút gọn</button><button data-tab="hook">Webhook</button><button data-tab="help">Hướng dẫn</button><button data-tab="settings">Cài đặt</button></nav>
+<nav aria-label="Điều hướng"><i id="ink"></i><b class="brand"><span>Huy Pham</span></b><button data-tab="home">Trang chủ</button><button data-tab="library">Thư viện</button><button data-tab="editor">Soạn</button><button data-tab="ai">AI</button><button data-tab="links">Rút gọn</button><button data-tab="hook">Webhook</button><button data-tab="help">Hướng dẫn</button><button data-tab="settings">Cài đặt</button></nav>
 <main>
 <section id="home">
-  <h1>Lưu một lần,<br>chạy bằng một dòng.</h1>
-  <p class="lead">Kho script riêng của bạn: dán source, lấy loader, gửi cho người dùng. Không cần đăng nhập.</p>
-  <div class="row"><button type="button" class="primary" data-go="editor">Thêm script</button><button type="button" data-go="library">Mở thư viện</button></div>
-  <div class="demo"><span class="muted">Loader của bạn sẽ có dạng</span><code>loadstring(game:HttpGet("…/p/TOKEN"))()</code></div>
-  <div class="tiles">
-    <div><b>Khóa bằng key</b><p>Bật cho từng script, đặt hạn dùng và số lượt.</p></div>
-    <div><b>Báo về Discord</b><p>Nhận tin khi tạo, sửa, xóa hoặc tải script.</p></div>
-    <div><b>Che source Lua</b><p>Source được bọc mã hóa cơ bản ở mỗi lượt tải.</p></div>
+  <span class="chip">Huy Pham: nay có AI Huy Phạm soát lỗi Lua</span>
+  <h1 class="hero">Lưu một lần,<br>chạy bằng <em>một</em> dòng.</h1>
+  <p class="lead">Kho script riêng của bạn: dán source, lấy loader, gắn key và gửi cho người dùng. Không cần đăng nhập.</p>
+  <div class="row"><button type="button" class="primary" data-go="editor">＋ Thêm script</button><button type="button" class="primary" data-go="library">▤ Mở thư viện</button></div>
+  <p class="cap">loadstring(game:HttpGet("…/p/TOKEN"))()</p>
+  <div class="cmdbar">
+    <div class="q"><span>⌕ huy pham<b></b></span><kbd>Lệnh</kbd></div>
+    <div class="rows">
+      <button type="button" data-go="editor">Soạn script mới <kbd>1</kbd></button>
+      <button type="button" data-go="library">Xem thư viện <kbd>2</kbd></button>
+      <button type="button" data-go="links">Rút gọn link <kbd>3</kbd></button>
+      <button type="button" data-go="settings">Sao lưu mã kho <kbd>4</kbd></button>
+    </div>
+    <div class="foot"><span>bấm 1 đến 4 để mở</span><span>Huy Pham</span></div>
   </div>
-  <details><summary>Mất mã kho thì sao?</summary><p>Bạn sẽ mất quyền sửa. Hãy sao chép mã ở tab Cài đặt và cất kỹ.</p></details>
+  <button type="button" class="ghost" data-go="help">Hướng dẫn →</button>
+  <div style="text-align:left;margin-top:26px"><details><summary>Mất mã kho thì sao?</summary><p>Bạn sẽ mất quyền sửa. Hãy sao chép mã ở tab Cài đặt và cất kỹ.</p></details>
   <details><summary>Che source có an toàn tuyệt đối không?</summary><p>Không. Nó chỉ chống xem trực tiếp, người cố tình phân tích vẫn lấy được.</p></details>
-  <details><summary>Sửa script có phải đổi loader không?</summary><p>Không. Link giữ nguyên cho tới khi bạn bấm Đổi link.</p></details>
+  <details><summary>Sửa script có phải đổi loader không?</summary><p>Không. Link giữ nguyên cho tới khi bạn bấm Đổi link.</p></details></div>
 </section>
 <section id="library" hidden>
   <h1>Kho script<br>của bạn</h1>
@@ -116,6 +157,18 @@ nav{overflow-x:auto;scrollbar-width:none}nav button{font-size:12px;flex:1 0 auto
     <div class="row" id="bigTools" hidden><button type="button" id="clearBig">Xóa code này</button></div>
     <div class="row"><button class="morph"><span class="txt">Lưu script</span><span class="spin" aria-hidden="true"></span><span class="done" aria-hidden="true"><b>✓</b>Đã lưu</span></button><button type="button" id="cancel">Làm mới</button></div>
   </form>
+</section>
+<section id="ai" hidden>
+  <h1>AI Huy Phạm</h1>
+  <p class="muted" id="aiQuota">Đang kiểm tra lượt…</p>
+  <div id="aiBar"><i></i></div>
+  <div id="chat" aria-live="polite"></div>
+  <form id="chatForm">
+    <label>Chế độ<select id="aiMode"><option value="chat">Chat (trừ 5%)</option><option value="code">Tạo code (trừ 10%)</option></select></label>
+    <label>Tin nhắn<textarea id="aiInput" rows="3" maxlength="8000" placeholder="Hỏi hoặc tả script bạn cần…" required></textarea></label>
+    <div class="row"><button class="primary">Gửi</button><button type="button" id="aiClear">Xóa hội thoại</button></div>
+  </form>
+  <p class="muted">AI có thể sai. Hãy đọc và thử code trước khi dùng.</p>
 </section>
 <section id="links" hidden>
   <h1>Rút gọn link</h1>
@@ -260,9 +313,11 @@ function ask({ title, text, ok, bin = true }, action) {
   });
 }
 function tab(name) {
+  if (name === "ai") loadQuota().catch(err => $("aiQuota").textContent = err.message);
   document.querySelectorAll("main section").forEach(s => s.hidden = s.id !== name);
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
   const on = document.querySelector("nav .on");
+  on.scrollIntoView({ inline: "nearest", block: "nearest" });
   $("ink").style.cssText = `width:${on.offsetWidth}px;transform:translateX(${on.offsetLeft}px)`;
 }
 function el(tag, text, cls) { const n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; }
@@ -582,6 +637,47 @@ $("aiFix").onclick = () => {
   aiReport(r.changes);
 };
 
+// Chat với AI Huy Phạm
+let history = [];
+function quota(left) {
+  $("aiQuota").textContent = `Còn ${left}% hôm nay, làm mới lúc 07:00`;
+  $("aiBar").firstChild.style.width = left + "%";
+}
+async function loadQuota() { quota((await api("ai")).left); }
+function bubble(role, text) {
+  const box = el("div", "", "msg " + role);
+  text.split("```").forEach((part, i) => {
+    if (i % 2 === 0) return void (part.trim() && box.append(el("div", part.trim())));
+    const code = part.replace(/^[\w+-]*\n/, ""), row = el("div", "", "row");
+    const cp = el("button", "Sao chép"), use = el("button", "Đưa vào Soạn");
+    cp.type = use.type = "button";
+    cp.onclick = () => copy(code);
+    use.onclick = () => { open(); setSource(code); };
+    row.append(cp, use);
+    box.append(el("pre", code), row);
+  });
+  $("chat").append(box);
+  return box;
+}
+$("chatForm").onsubmit = run(async () => {
+  const text = $("aiInput").value.trim(), mode = $("aiMode").value;
+  if (!text) return;
+  const mine = bubble("user", text), wait = bubble("assistant", "Đang trả lời…");
+  $("aiInput").value = "";
+  try {
+    const res = await fetch("/api/ai", { method: "POST", signal: AbortSignal.timeout(120000), headers: { "Content-Type": "application/json", "X-Owner-Key": key }, body: JSON.stringify({ mode, messages: [...history, { role: "user", content: text }] }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Lỗi ${res.status}`);
+    history = [...history, { role: "user", content: text }, { role: "assistant", content: data.reply }].slice(-5);
+    wait.remove(); bubble("assistant", data.reply); quota(data.left);
+  } catch (err) {
+    mine.remove(); wait.remove(); $("aiInput").value = text;
+    loadQuota().catch(() => {});
+    throw err;
+  }
+});
+$("aiClear").onclick = () => { history = []; $("chat").replaceChildren(); };
+
 // Hiệu ứng
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function count(node, to) {
@@ -594,6 +690,11 @@ function count(node, to) {
   requestAnimationFrame(step);
 }
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => tab(b.dataset.go));
+addEventListener("keydown", e => {
+  if ($("home").hidden || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector("dialog[open]")) return;
+  const row = document.querySelectorAll(".rows button")[+e.key - 1];
+  if (row) row.click();
+});
 tab("home");
 run(async () => {
   try {
