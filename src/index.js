@@ -190,10 +190,14 @@ async function apiRouter(request, env, ctx, url) {
 }
 
 // ---- AI Huy Phạm: chạy bằng Workers AI trong chính tài khoản Cloudflare, không cần API key ----
-const AI_MODEL = "@cf/qwen/qwen3-30b-a3b-fp8";
+// Thử lần lượt: model đầu lỗi (ví dụ bị Cloudflare gỡ) thì dùng model sau.
+const AI_MODELS = [
+  { id: "@cf/google/gemma-4-26b-a4b-it", options: max => ({ max_completion_tokens: max, chat_template_kwargs: { enable_thinking: false } }) },
+  { id: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", options: max => ({ max_tokens: max }) }
+];
 const AI_COST = { chat: 5, code: 10 }; // % mỗi lần dùng
 const AI_SITE_LIMIT = 1500; // trần chung cả web mỗi ngày (%), để một người không dùng hết lượt miễn phí
-const AI_SYSTEM = "Bạn là AI Huy Phạm, trợ lý của web Huy Pham. Trả lời bằng ngôn ngữ người dùng viết, mặc định tiếng Việt. Giỏi Lua, Roblox Luau, JavaScript và Python. Khi viết code, đặt trong khối ```. Không chắc thì nói rõ. Từ chối viết mã đánh cắp tài khoản, cookie, token hay mã độc. /no_think";
+const AI_SYSTEM = "Bạn là AI Huy Phạm, trợ lý của web Huy Pham. Trả lời bằng ngôn ngữ người dùng viết, mặc định tiếng Việt. Giỏi Lua, Roblox Luau, JavaScript và Python. Khi viết code, đặt trong khối ```. Không chắc thì nói rõ. Từ chối viết mã đánh cắp tài khoản, cookie, token hay mã độc.";
 
 async function aiRoute(request, env, owner) {
   const db = env.DB, day = new Date().toISOString().slice(0, 10);
@@ -226,15 +230,16 @@ async function aiRoute(request, env, owner) {
     if (!r.meta.changes) { await refund(); return json({ error: who === "site" ? "AI của web đã hết lượt hôm nay" : "Bạn đã hết lượt hôm nay. Lượt mới lúc 07:00 sáng (giờ Việt Nam)." }, 429); }
     taken.push(who);
   }
-  let reply = "";
-  try {
-    const out = await env.AI.run(AI_MODEL, {
-      messages: [{ role: "system", content: AI_SYSTEM + (mode === "code" ? " Người dùng cần code hoàn chỉnh, chạy được, giải thích ngắn." : " Trả lời ngắn gọn.") }, ...messages],
-      max_tokens: mode === "code" ? 2500 : 800
-    });
-    reply = String(out?.response || out?.choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
-  } catch (e) { console.error("AI error:", e); }
-  if (!reply) { await refund(); return json({ error: "AI đang lỗi hoặc hết lượt Cloudflare, bạn không bị trừ %" }, 502); }
+  let reply = "", problem = "model trả về rỗng";
+  const prompt = [{ role: "system", content: AI_SYSTEM + (mode === "code" ? " Người dùng cần code hoàn chỉnh, chạy được, giải thích ngắn." : " Trả lời ngắn gọn.") }, ...messages];
+  for (const model of AI_MODELS) {
+    try {
+      const out = await env.AI.run(model.id, { messages: prompt, ...model.options(mode === "code" ? 2500 : 800) });
+      reply = String(out?.response || out?.choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?(<\/think>|$)/g, "").trim();
+    } catch (e) { console.error("AI error:", model.id, e); problem = String(e?.message || e).slice(0, 160); }
+    if (reply) break;
+  }
+  if (!reply) { await refund(); return json({ error: `AI đang lỗi, bạn không bị trừ %. Chi tiết: ${problem}` }, 502); }
   return json({ reply, left: await left() });
 }
 
