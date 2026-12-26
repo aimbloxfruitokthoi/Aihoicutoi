@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "aihoicutoi",
+  "name": "script-hosting-manager",
   "main": "src/index.js",
   "compatibility_date": "2026-12-22",
   "assets": {
@@ -8,6 +8,7 @@
     "binding": "ASSETS",
     "run_worker_first": true
   },
+  "ai": { "binding": "AI" },
   "d1_databases": [
     {
       "binding": "DB",
